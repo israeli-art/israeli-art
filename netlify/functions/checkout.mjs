@@ -23,6 +23,7 @@ const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ')
 
 export default async (req) => {
   const origin = req.headers.get('origin') || '';
+  console.log('checkout', req.method, 'origin=', origin);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json(405, { error: 'method' }, origin);
 
@@ -36,7 +37,7 @@ export default async (req) => {
 
   const c = body.customer || {};
   const name = clean(c.name, 80), phone = clean(c.phone, 30), email = clean(c.email, 120);
-  if (!name || !phone || !/^\S+@\S+\.\S+$/.test(email)) return json(400, { error: 'customer' }, origin);
+  if (!name || !phone || !/^\S+@\S+\.\S+$/.test(email)) { console.log('bad customer'); return json(400, { error: 'customer' }, origin); }
 
   const lines = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
   const items = [];
@@ -95,6 +96,7 @@ export default async (req) => {
     return json(502, { error: 'sumit-unreachable' }, origin);
   }
   const url = data?.Data?.RedirectURL;
+  console.log('sumit status', data?.Status, url ? 'ok' : ('error: ' + (data?.UserErrorMessage || data?.TechnicalErrorDetails || '')));
   if (!url) return json(502, { error: 'sumit', message: data?.UserErrorMessage || 'שגיאה ביצירת התשלום' }, origin);
   return json(200, { url, orderId }, origin);
 };
