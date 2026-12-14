@@ -703,7 +703,7 @@ const CONFIG = {
   instagram: 'https://www.instagram.com/talya_sokolover/',
   email: 'talya058456@gmail.com',
   bank: 'בנק ___ · סניף ___ · חשבון ______ · על שם טליה ___',
-  couponCode: 'גדלים ביחד',          // קוד הקופון למי שמשתף ברשתות
+  couponCode: '',
 };
 const PICKUPS = ['איתמר','אריאל','גמזו','פתח תקווה','ירוחם','גוש שילה','נריה','גבעות','בית חגי','שדה אליהו','קשת','שדמות מחולה','חמרה'];
 
@@ -1033,13 +1033,7 @@ function renderCart(){
       </div>`).join('')}
 
     ${hasWs?`<div class="must">כדי להזמין סדנה חובה לתאם תאריך מראש בוואטסאפ! <a target="_blank" rel="noopener" href="${wa('היי! אשמח לתאם תאריך לסדנה')}">לתיאום תאריך ←</a></div>`:''}
-    ${PRODUCTS.some(x=>x.couponPrice)?`    <div class="sec">
-      <h5>קוד קופון</h5>
-      <div class="coupon"><input id="cpn" placeholder="יש לך קוד?" value="${coupon||''}"><button id="cpnBtn">הפעלה</button></div>
-      <div class="coupon-msg ${coupon?(couponValid()?'ok':'err'):''}" id="cpnMsg">${coupon?(couponValid()?(hasKit?'הקופון הופעל: המארז הזוגי ב־420 ₪':'הקופון תקף למארז גופי התאורה'):'הקוד לא תקין'):''}</div>
-    </div>`:''}
 
-${false&&hasKit?`<div class="share-tip" style="margin-bottom:12px">רוצים לקבל את המארז ב־420 ₪ וגם לעזור לנו לגדול? אשמח אם תשתפו את תהליך היצירה באינסטגרם, בפייסבוק ובוואטסאפ, ותקבלו קוד קופון מבוסס אמון. סומכת עליכם ❤️<br>קוד קופון: <b style="font-weight:600;color:var(--brown)">גדלים ביחד</b></div>`:''}
     <div class="sec totals">
       <div><span>מחיר מלא</span><span>${ils(full)}</span></div>
       ${sale?`<div class="disc"><span>הנחה</span><span>−${ils(sale)}</span></div>`:''}
