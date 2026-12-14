@@ -316,6 +316,14 @@ body[data-view=home] header .logo{visibility:hidden}
 .tmodal.on{display:flex}
 .tbox{position:relative;background:#fff;width:min(720px,100%);max-height:88vh;overflow:auto;padding:34px 30px}
 .tbox h2{font-size:20px;margin-bottom:10px}
+.thanks{max-width:520px;margin:70px auto;text-align:center;line-height:1.9;font-size:14px}
+.thanks .hand{font-size:42px;margin-bottom:10px}.thanks .btn{margin-top:22px}.ul{color:var(--brown);border-bottom:1px solid}
+.paybox{position:fixed;inset:0;z-index:80;background:rgba(40,30,22,.55);display:none;align-items:center;justify-content:center}
+.paybox.on{display:flex}
+.paybox .in{background:#fff;width:min(520px,96vw);height:min(760px,94vh);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.paybox .top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:13px;border-bottom:1px solid var(--line)}
+.paybox .top button{background:none;border:0;font-size:20px;cursor:pointer;color:var(--muted)}
+.paybox iframe{flex:1;border:0;width:100%}
 .agree{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-top:6px;cursor:pointer}
 .agree input{width:auto;margin-top:5px}
 .agree a{color:var(--brown);border-bottom:1px solid;cursor:pointer}
@@ -567,6 +575,15 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
     </div>
   </section>
   <!-- TERMS -->
+  <section class="view" id="v-thanks">
+    <div class="wrap"><div class="thanks">
+      <div class="hand">תודה רבה!</div>
+      <p>התשלום התקבל, והקבלה נשלחה אליכם במייל.</p>
+      <p id="thanksNum" class="minnote"></p>
+      <p>ניצור איתכם קשר בהקדם לגבי האיסוף או תיאום הסדנה. בכל שאלה אפשר <a class="ul" target="_blank" rel="noopener" id="thanksWa">לכתוב לנו בוואטסאפ</a>.</p>
+      <a class="btn dark" href="#shop">חזרה לחנות</a>
+    </div></div>
+  </section>
   <section class="view" id="v-terms">
     <div class="wrap">
       <div class="pagehead"><div class="eyebrow">תקנון</div><h1>תנאי שימוש, משלוחים והחזרות</h1></div>
@@ -592,6 +609,7 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
 </div>
 
 <!-- cart drawer -->
+<div class="paybox" id="paybox"><div class="in"><div class="top"><span>תשלום מאובטח · SUMIT</span><button id="payClose" aria-label="סגירה">×</button></div><iframe id="payFrame" title="תשלום מאובטח" allow="payment *"></iframe></div></div>
 <aside class="drawer" id="drawer" aria-label="סל קניות">
   <div class="dhead"><h3>סל הקניות</h3><button class="close" style="position:static" data-close>✕</button></div>
   <div class="dbody" id="dbody"></div>
@@ -710,6 +728,7 @@ const CONFIG = {
   email: 'talya058456@gmail.com',
   bank: 'בנק ___ · סניף ___ · חשבון ______ · על שם טליה ___',
   couponCode: '',
+  checkoutUrl: '',   // כתובת שרת התשלום (Netlify). ריק = הזמנה בוואטסאפ כמו קודם
 };
 const PICKUPS = ['איתמר','אריאל','גמזו','פתח תקווה','ירוחם','גוש שילה','נריה','גבעות','בית חגי','שדה אליהו','קשת','שדמות מחולה','חמרה'];
 
@@ -794,7 +813,7 @@ function wireLinks(){
 }
 
 /* ---------- routing ---------- */
-const VIEWS = ['home','shop','about','reviews','contact','terms','shipping'];
+const VIEWS = ['home','shop','about','reviews','contact','terms','shipping','thanks'];
 function route(){
   let v = (location.hash||'').slice(1);
   if(!VIEWS.includes(v)) v = 'home';                 // האתר נפתח על דף הבית
@@ -1075,14 +1094,14 @@ function renderCart(){
       </div>
       <div class="sec"><label class="agree"><input type="checkbox" name="agree" required> <span>קראתי ואני מאשר/ת את <a id="openTerms">תנאי השימוש ומדיניות המשלוחים וההחזרות</a></span></label></div>
     </form>`;
-  foot.innerHTML = `<div class="err-msg" id="coErr"></div><button class="btn dark" form="checkout" type="submit">ביצוע הזמנה · ${ils(total)}</button>`;
+  foot.innerHTML = `<div class="err-msg" id="coErr"></div><button class="btn dark" id="coBtn" form="checkout" type="submit">ביצוע הזמנה · ${ils(total)}</button>`;
 
   const PAYINFO = {
-    'אשראי':'אחרי ביצוע ההזמנה נשלח לכם קישור לתשלום מאובטח בכרטיס אשראי.',
+    'אשראי': CONFIG.checkoutUrl ? 'התשלום מתבצע כאן באתר, בדף מאובטח של SUMIT: אשראי, ביט, Apple Pay או Google Pay. הקבלה נשלחת אוטומטית למייל.' : 'אחרי ביצוע ההזמנה נשלח לכם קישור לתשלום מאובטח בכרטיס אשראי.',
     'העברה בנקאית':`אפשר להעביר לחשבון:<br><b>${CONFIG.bank}</b><br>אחרי ההעברה שלחו לנו אסמכתא בוואטסאפ.`,
     'פייטר':'נתאם איתכם את התשלום בכרטיס פייטר אחרי ביצוע ההזמנה.',
   };
-  const setPay=()=>{ const v=$('input[name=pay]:checked').value; $('#payinfo').innerHTML=PAYINFO[v]; };
+  const setPay=()=>{ const v=$('input[name=pay]:checked').value; $('#payinfo').innerHTML=PAYINFO[v]; $('#coBtn').textContent=(v==='אשראי'&&CONFIG.checkoutUrl?'לתשלום מאובטח · ':'ביצוע הזמנה · ')+ils(total); };
   $$('input[name=pay]').forEach(r=>r.onchange=setPay); setPay();
 
   $$('[data-q]').forEach(b=>b.onclick=()=>{ const l=cart[b.dataset.q], p=byId(l.id); l.qty=Math.max(p.min,l.qty+(+b.dataset.d)); save(); renderCart(); });
@@ -1094,9 +1113,31 @@ function renderCart(){
   $('#checkout').onsubmit = e=>{ e.preventDefault(); placeOrder(new FormData(e.target)); };
 }
 
-function placeOrder(fd){
+async function payOnline(fd, num){
+  const btn=$('#coBtn'), err=$('#coErr'); err.textContent=''; btn.disabled=true; btn.textContent='מכינים את דף התשלום…';
+  try{
+    const res = await fetch(CONFIG.checkoutUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      orderId:num,
+      customer:{name:fd.get('name'),phone:fd.get('phone'),email:fd.get('email')},
+      items:cart.map(l=>({id:l.id,opt:l.opt,qty:l.qty,engrave:!!l.engrave})),
+      details:{pickup:fd.get('pickup')||'',wsplace:fd.get('wsplace')||'',wsdate:fd.get('wsdate')||'',wsnote:fd.get('wsnote')||''}
+    })});
+    const j = await res.json().catch(()=>({}));
+    if(!res.ok || !j.url) throw new Error(j.message||'');
+    try{ localStorage.setItem('oz-last-order', num); }catch(e){}
+    $('#payFrame').src = j.url; $('#paybox').classList.add('on');
+    return true;
+  }catch(e){
+    err.innerHTML = 'לא הצלחנו לפתוח את דף התשלום כרגע. אפשר לשלוח את ההזמנה בוואטסאפ ונשלח לכם קישור לתשלום.';
+    return false;
+  }finally{ btn.disabled=false; btn.textContent='לתשלום מאובטח · '+ils(calc().total); }
+}
+$('#payClose').onclick=()=>{ if(confirm('לסגור את חלון התשלום? ההזמנה לא תושלם.')){ $('#paybox').classList.remove('on'); $('#payFrame').src='about:blank'; } };
+
+async function placeOrder(fd){
   const {lines, sub, disc, full, sale, total} = calc();
   const num = 'OZ' + Date.now().toString().slice(-6);
+  if(fd.get('pay')==='אשראי' && CONFIG.checkoutUrl){ if(await payOnline(fd, num)) return; }
   let t = `הזמנה חדשה מהאתר · ${num}\n\n`;
   lines.forEach(l=>{ t += `• ${l.p.name}${l.oname}${l.engrave&&l.p.engrave?' + חריטה':''} · ${l.qty} ${l.p.workshop?'משתתפים':'יח׳'} · ${ils(l.total)}\n`; });
   t += `\nמחיר מלא: ${ils(full)}\n`;
@@ -1140,6 +1181,15 @@ const T=$('#termsTpl').innerHTML; $('#termsView').innerHTML=T; $('#termsModal').
 $('#tclose').onclick=()=>$('#tmodal').classList.remove('on');
 $('#tmodal').onclick=e=>{ if(e.target.id==='tmodal') $('#tmodal').classList.remove('on'); };
 $('#tagree').onclick=()=>{ const c=document.querySelector('#checkout input[name=agree]'); if(c) c.checked=true; $('#tmodal').classList.remove('on'); };
+(function paymentReturn(){
+  const q=new URLSearchParams(location.search);
+  if(!q.has('paid') && !q.has('cancel')) return;
+  if(window.top!==window.self){ try{ window.top.location.href=location.href; return; }catch(e){} }
+  if(q.has('paid')){ cart=[]; coupon=''; save(); step='cart';
+    $('#thanksNum').textContent='מספר הזמנה: '+q.get('paid'); $('#thanksWa').href=wa('היי! שילמתי באתר, הזמנה '+q.get('paid'));
+    history.replaceState(null,'',location.pathname+'#thanks'); }
+  else history.replaceState(null,'',location.pathname+'#shop');
+})();
 wireLinks(); renderGrid(); updateBadge(); route();
 </script>
 </body>

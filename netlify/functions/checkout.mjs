@@ -1,0 +1,101 @@
+// יצירת קישור לתשלום מאובטח ב-SUMIT מתוך הסל באתר.
+// המחירים נלקחים מ-catalog.json בשרת, לא מהדפדפן, כדי שאי אפשר יהיה לשנות סכום.
+// הסודות נשמרים בהגדרות Netlify (Environment variables):
+//   SUMIT_COMPANY_ID  - מספר החברה ב-SUMIT
+//   SUMIT_API_KEY     - מפתח ה-API הפרטי (לא נכנס לקוד ולא ל-GitHub)
+//   SITE_URL          - כתובת האתר, לדוגמה https://israeli-art.co.il
+import catalog from './catalog.json' with { type: 'json' };
+
+const ALLOWED = ['https://israeli-art.co.il', 'https://www.israeli-art.co.il', 'https://israeli-art.github.io'];
+
+const cors = (origin) => ({
+  'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Vary': 'Origin',
+});
+
+const json = (status, body, origin) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(origin) } });
+
+const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+
+export default async (req) => {
+  const origin = req.headers.get('origin') || '';
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+  if (req.method !== 'POST') return json(405, { error: 'method' }, origin);
+
+  const companyId = Number(process.env.SUMIT_COMPANY_ID);
+  const apiKey = process.env.SUMIT_API_KEY;
+  const site = (process.env.SITE_URL || 'https://israeli-art.co.il').replace(/\/$/, '');
+  if (!companyId || !apiKey) return json(503, { error: 'not-configured' }, origin);
+
+  let body;
+  try { body = await req.json(); } catch { return json(400, { error: 'bad-json' }, origin); }
+
+  const c = body.customer || {};
+  const name = clean(c.name, 80), phone = clean(c.phone, 30), email = clean(c.email, 120);
+  if (!name || !phone || !/^\S+@\S+\.\S+$/.test(email)) return json(400, { error: 'customer' }, origin);
+
+  const lines = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
+  const items = [];
+  for (const l of lines) {
+    const p = catalog[l.id];
+    if (!p) return json(400, { error: 'item', id: l.id }, origin);
+    const qty = Math.floor(Number(l.qty));
+    if (!(qty >= p.min && qty <= 2000)) return json(400, { error: 'qty', id: l.id }, origin);
+    let unit = p.price, label = '';
+    if (p.options.length) {
+      const o = p.options[Number(l.opt) || 0];
+      if (!o) return json(400, { error: 'option', id: l.id }, origin);
+      unit = o.price; label = ' · ' + o.label;
+    }
+    if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
+    items.push({
+      Item: { Name: (p.name + label).slice(0, 190), SKU: l.id },
+      Quantity: qty,
+      UnitPrice: unit,
+      Description: p.workshop ? `${qty} משתתפים` : '',
+    });
+  }
+  if (!items.length) return json(400, { error: 'empty' }, origin);
+
+  const orderId = clean(body.orderId, 40) || ('OZ' + Date.now().toString().slice(-6));
+  const d = body.details || {};
+  const desc = [
+    `הזמנה מהאתר ${orderId}`,
+    d.pickup && `נקודת איסוף: ${clean(d.pickup, 60)}`,
+    d.wsplace && `מקום הסדנה: ${clean(d.wsplace, 80)}`,
+    d.wsdate && `תאריך הסדנה: ${clean(d.wsdate, 20)}`,
+    d.wsnote && `הערות: ${clean(d.wsnote, 200)}`,
+  ].filter(Boolean).join(' | ');
+
+  const payload = {
+    Credentials: { CompanyID: companyId, APIKey: apiKey },
+    Customer: { Name: name, Phone: phone, EmailAddress: email },
+    Items: items,
+    VATIncluded: true,
+    Language: 0,
+    ExternalIdentifier: orderId,
+    DocumentDescription: desc.slice(0, 500),
+    RedirectURL: `${site}/?paid=${encodeURIComponent(orderId)}#thanks`,
+    CancelRedirectURL: `${site}/?cancel=1#shop`,
+  };
+
+  let r, data;
+  try {
+    r = await fetch('https://api.sumit.co.il/billing/payments/beginredirect/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    data = await r.json();
+  } catch (e) {
+    return json(502, { error: 'sumit-unreachable' }, origin);
+  }
+  const url = data?.Data?.RedirectURL;
+  if (!url) return json(502, { error: 'sumit', message: data?.UserErrorMessage || 'שגיאה ביצירת התשלום' }, origin);
+  return json(200, { url, orderId }, origin);
+};
+
+export const config = { path: '/api/checkout' };
