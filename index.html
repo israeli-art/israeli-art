@@ -253,6 +253,7 @@ footer img{height:44px;width:auto;margin:0 auto 10px;opacity:.85}
 .slot.filled.vid::after{content:'▶';position:absolute;bottom:5px;left:6px;color:#fff;font-size:10px;text-shadow:0 0 4px rgba(0,0,0,.6)}
 .mslots.many{grid-template-columns:repeat(4,1fr)}
 #mMain video{width:100%;height:100%;object-fit:cover;display:block}
+.modal .main.contain img{object-fit:contain;background:#f4efe8}
 .imgslbl{font-size:11px;letter-spacing:.14em;color:var(--muted);padding:0 8px 8px}
 .mslots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
 .mslots .slot{font-size:10.5px}
@@ -750,7 +751,7 @@ const PRODUCTS = [
  { id:'ws-magnets', cat:'workshops', sub:'magnets', name:'סדנת מגנטים מבולי עץ זית', short:'סדנה זולה לקבוצה גדולה · מינימום 150 משתתפים', cheap:true,
    price:25, was:39, unit:'משתתף', min:150, workshop:true, age:3, ageLabel:'גיל +3', pops:['ילדים','נוער','מבוגרים','משפחות','אירוע קהילתי / הפנינג','צוות עובדים'],
    mood:['img/mag-atm-tree.jpg','img/mag-vid-table.mp4','img/mag-atm-girl.jpg','img/mag-atm-boy.jpg','img/mag-vid-show.mp4','img/mag-atm-park.jpg','img/mag-atm-slices.jpg'],
-   imgs:['img/mag-sunset.jpg','img/mag-mountain.jpg','img/mag-tree.jpg','img/mag-bird.jpg','img/mag-flyer.jpg'], imgsLabel:'תוצרים מהסדנה',
+   imgs:['img/mag-sunset.jpg','img/mag-mountain.jpg','img/mag-tree.jpg','img/mag-bird.jpg','img/mag-flyer.jpg'], imgsLabel:'תוצרים מהסדנה', fit:'contain',
    desc:`<p><b style="font-weight:600;color:var(--brown)">סדנה זולה לקבוצה גדולה.</b> רק 25 ₪ למשתתף.</p><p>מתאימה להפנינגים, לילדים וממש גם למבוגרים, ולקבוצות גדולות עם גילאים שונים.</p><p>כל משתתף מקבל בול עץ זית ומשייף אותו. אחר כך בוחר דוגמה של פרח או נוף ארץ ישראלי מהדוגמאות הקלילות שנביא, מצייר בעיפרון ואז באקריליק. בסוף מדביקים מגנט מאחור, והמגנט מוכן למקרר.</p>`,
    meta:'מבצע! 25 ₪ במקום 39 ₪ למשתתף · מינימום 150 משתתפים · מגיעים לכל הארץ' },
  { id:'ws-hangers', cat:'workshops', sub:'hangers', name:'סדנת מתלים מפרוסות עץ זית', short:'מינימום 22 משתתפים',
@@ -938,7 +939,7 @@ $$('[data-search]').forEach(f=>f.addEventListener('submit',e=>{ e.preventDefault
 /* ---------- product modal ---------- */
 function openProduct(id){
   const p = byId(id);
-  const setMain = i => { $('#mMain').innerHTML = img(p.imgs[i]); $$('#mThumbs button').forEach((b,j)=>b.classList.toggle('on',i===j)); };
+  const setMain = i => { $('#mMain').innerHTML = img(p.imgs[i]); $('#mMain').classList.toggle('contain',!!p.fit); $$('#mThumbs button').forEach((b,j)=>b.classList.toggle('on',i===j)); };
   $('#mThumbs').innerHTML = p.imgs.length>1 ? p.imgs.map((s,i)=>`<button data-i="${i}">${img(s)}</button>`).join('') : '';
   { const ol=$('#mImgsLbl'); if(ol) ol.remove(); if(p.imgsLabel) $('#mThumbs').insertAdjacentHTML('afterend',`<div class="imgslbl" id="mImgsLbl">${p.imgsLabel}</div>`); }
   $$('#mThumbs button').forEach(b=>b.onclick=()=>setMain(+b.dataset.i));
@@ -964,7 +965,7 @@ function openProduct(id){
   if(p.meta) html += `<div class="meta">${p.meta}</div>`;
   if(!p.future) html += `<a class="wa-quote" target="_blank" rel="noopener" href="${wa('היי! אשמח להצעת מחיר עבור '+p.name)}">הזמנה בכמות גדולה? קבלו הצעת מחיר עם הנחה בוואטסאפ</a>`;
   $('#mInfo').innerHTML = html;
-  $$('#mInfo .slot.filled').forEach(d=>d.onclick=()=>{ $('#mMain').innerHTML=img(d.dataset.mood); $$('#mThumbs button').forEach(b=>b.classList.remove('on')); if(innerWidth<760) $('#mMain').scrollIntoView({behavior:'smooth'}); });
+  $$('#mInfo .slot.filled').forEach(d=>d.onclick=()=>{ $('#mMain').innerHTML=img(d.dataset.mood); $('#mMain').classList.remove('contain'); $$('#mThumbs button').forEach(b=>b.classList.remove('on')); if(innerWidth<760) $('#mMain').scrollIntoView({behavior:'smooth'}); });
   if(p.options) $$('#mInfo input[name=mOpt]').forEach(r=>r.onchange=()=>{ const o=p.options[+r.value]; $('#mPrice').innerHTML=`<b>${ils(o.price)}</b>${o.was?`<s>${ils(o.was)}</s>`:''}`; });
   if(!p.future){
     const q = $('#mQty');
