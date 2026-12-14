@@ -9,7 +9,8 @@ import catalog from './catalog.json' with { type: 'json' };
 const ALLOWED = ['https://israeli-art.co.il', 'https://www.israeli-art.co.il', 'https://israeli-art.github.io'];
 
 const cors = (origin) => ({
-  'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
+  // המחירים מחושבים בשרת, אז אין סכנה לאפשר פנייה מכל כתובת (גם מתצוגה מקדימה של האתר)
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Vary': 'Origin',
