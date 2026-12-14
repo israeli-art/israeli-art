@@ -1138,6 +1138,8 @@ async function placeOrder(fd){
   const {lines, sub, disc, full, sale, total} = calc();
   const num = 'OZ' + Date.now().toString().slice(-6);
   if(fd.get('pay')==='אשראי' && CONFIG.checkoutUrl){
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fd.get('email')||'')){ $('#coErr').textContent='כתובת האימייל לא תקינה. הקבלה תישלח אליה, אז כדאי לבדוק אותה.'; return; }
+    if(((fd.get('phone')||'').replace(/\D/g,'')).length<9){ $('#coErr').textContent='מספר הטלפון קצר מדי. בדקו אותו בבקשה.'; return; }
     if(await payOnline(fd, num)) return;
     // לא עוברים אוטומטית לוואטסאפ: מציגים את השגיאה ומשאירים בחירה
     $('#coErr').innerHTML = `לא הצלחנו לפתוח את דף התשלום כרגע. נסו שוב בעוד רגע, או <a class="ul" href="#" id="coWa">שלחו את ההזמנה בוואטסאפ</a> ונשלח לכם קישור לתשלום.<br><small style="color:#999">(${(payOnline.lastErr||'').replace(/</g,'')})</small>`;
