@@ -779,6 +779,8 @@ const PRODUCTS = [
    imgs:['art:hanger'],
    desc:`<p>כל משתתף מקבל פרוסת עץ זית ומשייף אותה. אחר כך בוחר דוגמה של פרח או נוף ארץ ישראלי מהדוגמאות שנביא, מצייר בעיפרון ואז באקריליק.</p><p>בסוף קודחים חורים ומחברים מתלים, ואפשר לתלות עליו מפתחות או מעילים.</p>`,
    meta:'מינימום 22 משתתפים · הנחות לקבוצות גדולות · מגיעים לכל הארץ' },
+ { id:'test-1', cat:'hidden', hidden:true, name:'בדיקת תשלום (לא למכירה)', short:'בדיקה', price:1, unit:'יח׳', min:1,
+   imgs:['img/logo.png'], desc:'<p>מוצר בדיקה פנימי.</p>', meta:'' },
  { id:'ws-future', cat:'workshops', sub:'future', name:'סדנאות עתידיות', short:'רוצים לשמוע ראשונים?',
    price:null, imgs:['art:future'], future:true,
    desc:`<p>אנחנו כל הזמן מנסרים, משייפים וממציאים סדנאות חדשות.</p><p>השאירו לנו הודעה ונעדכן אתכם ראשונים כשתיפתח סדנה חדשה.</p>`, meta:'' },
@@ -835,6 +837,7 @@ const TITLES = {cheap:'סדנאות זולות לקבוצות גדולות', hom
 const SUBT = {lighting:'סדנת גופי תאורה', magnets:'סדנת מגנטים', hangers:'סדנת מתלים', future:'סדנאות עתידיות'};
 function renderGrid(){
   const list = PRODUCTS.filter(p=>{
+    if(p.hidden) return false;
     if(finderIds) return finderIds.includes(p.id);
     if(filter.cat==='all') return true;
     if(filter.cat==='sale') return !p.future && p.was && p.price < p.was;
@@ -891,7 +894,7 @@ function localSearch(q){
   const words=t.trim().split(/\s+/).filter(w=>w.length>1 && !/^\d+$/.test(w));
   const wantWs=/סדנ/.test(t), wantKit=/ערכ|בבית|בית /.test(t), wantGift=/מתנ|מארז/.test(t);
   const res=[], out=[];
-  PRODUCTS.filter(p=>!p.future).forEach(p=>{
+  PRODUCTS.filter(p=>!p.future&&!p.hidden).forEach(p=>{
     const tagSet=new Set(((TAGS[p.id]||'')+' '+p.name).split(/\s+/));
     let score=0;
     words.forEach(w=>{ if(tagSet.has(w)) score+=2; else { const ww=w.replace(/^(ו|ל|ב|ה|מ|ש|כש|וה|לה|בה)/,''); if(ww.length>2 && tagSet.has(ww)) score+=2; } });
@@ -917,7 +920,7 @@ let sampleFn=null;
 (async()=>{ try{ if(window.claude && claude.use){ sampleFn = await claude.use('sample'); } }catch(e){ sampleFn=null; } })();
 async function aiSearch(q){
   if(!sampleFn) return null;
-  const catalog=PRODUCTS.filter(p=>!p.future).map(p=>({id:p.id,name:p.name,price:p.price,unit:p.unit,min:p.min,age:p.ageLabel||'',info:(p.desc||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,300)}));
+  const catalog=PRODUCTS.filter(p=>!p.future&&!p.hidden).map(p=>({id:p.id,name:p.name,price:p.price,unit:p.unit,min:p.min,age:p.ageLabel||'',info:(p.desc||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,300)}));
   const prompt=`אתה עוזר בחנות "אומנות ארץ ישראלית": סדנאות יצירה ניידות בעץ זית, ערכות לבית ומארזי מתנה. הלקוח כתב: "${q}".
 הקטלוג (JSON): ${JSON.stringify(catalog)}
 בחר עד 3 מוצרים מהקטלוג שהכי מתאימים, לפי מספר המשתתפים, הגיל, סוג האירוע והתקציב. אל תבחר סדנה אם מספר המשתתפים קטן מהמינימום שלה. אם שום דבר לא מתאים, החזר רשימה ריקה.
@@ -1195,6 +1198,10 @@ const T=$('#termsTpl').innerHTML; $('#termsView').innerHTML=T; $('#termsModal').
 $('#tclose').onclick=()=>$('#tmodal').classList.remove('on');
 $('#tmodal').onclick=e=>{ if(e.target.id==='tmodal') $('#tmodal').classList.remove('on'); };
 $('#tagree').onclick=()=>{ const c=document.querySelector('#checkout input[name=agree]'); if(c) c.checked=true; $('#tmodal').classList.remove('on'); };
+(function testProduct(){
+  if(!new URLSearchParams(location.search).has('test')) return;
+  cart=[{id:'test-1',qty:1}]; save(); history.replaceState(null,'',location.pathname+'#shop'); setTimeout(openCart,300);
+})();
 (function paymentReturn(){
   const q=new URLSearchParams(location.search);
   if(!q.has('paid') && !q.has('cancel')) return;
