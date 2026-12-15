@@ -70,15 +70,5 @@
   "unit": "משתתף",
   "engrave": 0,
   "options": []
- },
- "test-1": {
-  "name": "בדיקת תשלום (לא למכירה)",
-  "price": 1,
-  "min": 1,
-  "workshop": false,
-  "physical": false,
-  "unit": "יח׳",
-  "engrave": 0,
-  "options": []
  }
 }
