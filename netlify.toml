@@ -1,3 +1,6 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+  # בונים מחדש רק כשקוד השרת משתנה (כל בנייה עולה 15 קרדיטים).
+  # שינויים בעיצוב ובתוכן האתר עולים ל-GitHub Pages ולא צריכים בנייה כאן.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify/ netlify.toml"
