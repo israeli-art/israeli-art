@@ -6,6 +6,7 @@
 //   SITE_URL          - כתובת האתר, לדוגמה https://israeli-art.co.il
 import catalog from './catalog.json' with { type: 'json' };
 
+const SHIP_PRICE = 29, SHIP_FREE_OVER = 550;   // משלוח עד הבית לערכות
 const ALLOWED = ['https://israeli-art.co.il', 'https://www.israeli-art.co.il', 'https://israeli-art.github.io'];
 
 const cors = (origin) => ({
@@ -41,6 +42,7 @@ export default async (req) => {
 
   const lines = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
   const items = [];
+  let physSub = 0;
   for (const l of lines) {
     const p = catalog[l.id];
     if (!p) return json(400, { error: 'item', id: l.id }, origin);
@@ -53,6 +55,7 @@ export default async (req) => {
       unit = o.price; label = ' · ' + o.label;
     }
     if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
+    if (p.physical) physSub += unit * qty;
     items.push({
       Item: { Name: (p.name + label).slice(0, 190), SKU: l.id },
       Quantity: qty,
@@ -64,9 +67,18 @@ export default async (req) => {
 
   const orderId = clean(body.orderId, 40) || ('OZ' + Date.now().toString().slice(-6));
   const d = body.details || {};
+  let addr = '';
+  if (physSub > 0 && d.delivery === 'home') {
+    const a = d.address || {};
+    const city = clean(a.city, 60), street = clean(a.street, 80), house = clean(a.house, 10);
+    if (!city || !street || !house) return json(400, { error: 'address', message: 'חסרה כתובת למשלוח' }, origin);
+    addr = `${street} ${house}${a.entrance ? ' כניסה ' + clean(a.entrance, 5) : ''}${a.floor ? ' קומה ' + clean(a.floor, 5) : ''}${a.apt ? ' דירה ' + clean(a.apt, 8) : ''}, ${city}${a.note ? ' (' + clean(a.note, 120) + ')' : ''}`;
+    if (physSub < SHIP_FREE_OVER) items.push({ Item: { Name: 'משלוח עד הבית', SKU: 'shipping' }, Quantity: 1, UnitPrice: SHIP_PRICE, Description: '' });
+  }
   const desc = [
     `הזמנה מהאתר ${orderId}`,
-    d.pickup && `נקודת איסוף: ${clean(d.pickup, 60)}`,
+    addr && `משלוח עד הבית: ${addr}`,
+    !addr && physSub > 0 && `איסוף עצמי: איתמר`,
     d.wsplace && `מקום הסדנה: ${clean(d.wsplace, 80)}`,
     d.wsdate && `תאריך הסדנה: ${clean(d.wsdate, 20)}`,
     d.wsnote && `הערות: ${clean(d.wsnote, 200)}`,
