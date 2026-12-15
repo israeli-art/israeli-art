@@ -132,6 +132,10 @@ aside.cats .sub button.on{color:var(--brown)}
 .revs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding-bottom:40px}
 .rev{border:1px dashed #d9cfc4;padding:26px;min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:var(--muted);font-size:13px;background:#fdfbf8}
 .rev .q{font-family:'Amatic SC';font-size:46px;line-height:.6;color:#d9cfc4}
+.rev.real{border:1px solid var(--line);background:#fff;color:var(--ink);justify-content:flex-start;line-height:1.85;font-size:13.5px}
+.rev.real p{margin:10px 0 14px}
+.rev .who{margin-top:auto;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.revs:has(.real){grid-template-columns:repeat(2,1fr)}
 .revform{max-width:520px;margin:20px auto 90px;text-align:center}
 
 /* ---------- contact ---------- */
@@ -373,7 +377,7 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
   .trio{grid-template-columns:repeat(3,1fr);gap:28px;padding:40px 10px;max-width:340px;margin:0 auto}
   .trio h3{font-size:12px;letter-spacing:.06em}
   .about,.contact{grid-template-columns:1fr;gap:30px}
-  .revs{grid-template-columns:1fr}
+  .revs,.revs:has(.real){grid-template-columns:1fr}
   .modal{grid-template-columns:1fr}
   .hero{height:auto}
   .hero>img{height:300px}
@@ -543,9 +547,10 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
     <div class="wrap">
       <div class="pagehead"><div class="eyebrow">מה אומרים עלינו</div><h1>חוות דעת</h1><p>היינו אצלכם בסדנה? הכנתם ערכה בבית? נשמח לשמוע.</p></div>
       <div class="revs">
-        <div class="rev"><div class="q">”</div>כאן תופיע חוות דעת</div>
-        <div class="rev"><div class="q">”</div>כאן תופיע חוות דעת</div>
-        <div class="rev"><div class="q">”</div>כאן תופיע חוות דעת</div>
+        <div class="rev real"><div class="q">”</div><p>היה מהמם! סדנה מהממת לזוגות במחיר מעולה! הרבה אמרו לי שנהנו מאוד.</p><div class="who"><b>כ.</b> · סדנה לזוגות בפסגת זאב</div></div>
+        <div class="rev real"><div class="q">”</div><p>היה נפלא נפלא!! המורות יצאו מגדרן מרוב מחמאות. שוב תודה גדולה, גם לצוות שבא איתך, נמליץ עליך!!</p><div class="who"><b>י.</b> · סדנה למורות בחוות העיטם</div></div>
+        <div class="rev real"><div class="q">”</div><p>הי מותק, ההרשמה לסדנה שלך הייתה מטורפפפת (כמעט כולן). רלוונטי להכפיל לשני סבבים?</p><div class="who"><b>ל.</b> · רכזת חוסן, בנימין</div></div>
+        <div class="rev real"><div class="q">”</div><p>אני מתרגשת פה! זה מעולם לא היה ככה קל! כל פעם אני חופרת להם ימים. תתחילי לחשוב על סדנה לט״ו בשבט… הם עפו עליך ברמות, ואם הסדנה הרשימה אותם אז היא כנראה באמת הייתה טובה, כי קשה להרשים אותם.</p><div class="who"><b>ר.</b> · רכזת פנימייה לנערים בסיכון</div></div>
       </div>
       <div class="revform">
         <a class="btn wa-review" target="_blank" rel="noopener">שלחו לנו חוות דעת בוואטסאפ</a>
