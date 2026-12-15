@@ -29,6 +29,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);backdro
 .hdr{display:flex;justify-content:space-between;align-items:center;height:78px;gap:16px}
 .logo img{height:58px;width:auto}
 nav.main{display:flex;gap:26px;font-size:13.5px;letter-spacing:.06em;margin-left:14px;white-space:nowrap}
+.pnote:hover{background:var(--sale);color:#fff}
 nav.main a{padding:4px 0;border-bottom:1px solid transparent;transition:.2s}
 nav.main a:hover,nav.main a.on{border-color:var(--brown);color:var(--brown)}
 .tools{display:flex;justify-content:flex-end;align-items:center;gap:14px}
@@ -91,7 +92,7 @@ aside.cats .sub button.on{color:var(--brown)}
 .price{font-size:13.5px;margin-top:3px}
 .price s{color:var(--muted);margin-left:8px;font-size:12.5px}
 .price b{font-weight:600;color:var(--sale)}
-.pnote{display:inline-block;font-size:11.5px;color:var(--sale);border:1px solid currentColor;padding:1px 7px;margin-right:6px;vertical-align:middle;white-space:nowrap}
+.pnote{text-decoration:none;cursor:pointer;display:inline-block;font-size:11.5px;color:var(--sale);border:1px solid currentColor;padding:1px 7px;margin-right:6px;vertical-align:middle;white-space:nowrap}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0}
 
 /* ---------- home ---------- */
@@ -784,7 +785,7 @@ const PRODUCTS = [
    desc:`<p><b style="font-weight:600;color:var(--brown)">סדנה זולה לקבוצה גדולה.</b> רק 25 ₪ למשתתף.</p><p>מתאימה להפנינגים, לילדים וממש גם למבוגרים, ולקבוצות גדולות עם גילאים שונים.</p><p>כל משתתף מקבל בול עץ זית ומשייף אותו. אחר כך בוחר דוגמה של פרח או נוף ארץ ישראלי מהדוגמאות הקלילות שנביא, מצייר בעיפרון ואז באקריליק. בסוף מדביקים מגנט מאחור, והמגנט מוכן למקרר.</p>`,
    meta:'מבצע! 25 ₪ במקום 39 ₪ למשתתף · מינימום 150 משתתפים · מגיעים לכל הארץ' },
  { id:'ws-hangers', cat:'workshops', sub:'hangers', name:'סדנת מתלים מפרוסות עץ זית', short:'מינימום 22 משתתפים',
-   price:140, was:150, priceNote:'הנחה לקבוצות · בפרטי', unit:'משתתף', min:22, workshop:true, age:10, ageLabel:'גיל +10', pops:['ילדים','נוער','מבוגרים','משפחות','אירוע קהילתי / הפנינג','צוות עובדים'],
+   price:140, was:150, priceNote:'הנחה לקבוצות · בוואטסאפ', unit:'משתתף', min:22, workshop:true, age:10, ageLabel:'גיל +10', pops:['ילדים','נוער','מבוגרים','משפחות','אירוע קהילתי / הפנינג','צוות עובדים'],
    mood:['img/hang-vid-paint.mp4','img/hang-atm-kids.jpg','img/hang-atm-drill.jpg','img/hang-vid-place.mp4','img/hang-vid-show.mp4'],
    imgs:['img/hang-mountains.jpg','img/hang-sea.jpg','img/hang-slice.jpg','img/hang-lavender.jpg','img/hang-sun.jpg','img/hang-temple.jpg','img/hang-vid-table.mp4'], imgsLabel:'תוצרים מהסדנה', fit:'contain',
    desc:`<p>כל משתתף מקבל פרוסת עץ זית ומשייף אותה. אחר כך בוחר דוגמה של פרח או נוף ארץ ישראלי מהדוגמאות שנביא, מצייר בעיפרון ואז באקריליק.</p><p>בסוף קודחים חורים ומחברים מתלים, ואפשר לתלות עליו מפתחות או מעילים.</p>`,
@@ -865,7 +866,7 @@ function renderGrid(){
         <div class="quick">${p.future?'לפרטים':'לפרטים ולהזמנה'}</div></div>
       <h3>${p.name}${p.ageLabel?`<span class="agetag">${p.ageLabel.replace('גיל ','').replace(' (או +7 בליווי מבוגר)','')}</span>`:''}</h3>
       <div class="sub">${p.short}</div>${matchNote[p.id]?`<div class="match">✓ ${matchNote[p.id]}</div>`:''}
-      <div class="price">${p.price!=null ? `${p.options?'<span class="sub">החל מ־</span>':''}<b>${ils(p.price)}</b>${p.was?`<s>${ils(p.was)}</s>`:''}${p.workshop?' <span class="sub">למשתתף</span>':''}${p.priceNote?` <span class="pnote">${p.priceNote}</span>`:''}` : '<span class="sub">עדכנו אותי</span>'}</div>
+      <div class="price">${p.price!=null ? `${p.options?'<span class="sub">החל מ־</span>':''}<b>${ils(p.price)}</b>${p.was?`<s>${ils(p.was)}</s>`:''}${p.workshop?' <span class="sub">למשתתף</span>':''}${p.priceNote?` <a class="pnote" href="${wa('היי, אשמח לשמוע על הנחה לקבוצות ב'+p.name)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${p.priceNote} ←</a>`:''}` : '<span class="sub">עדכנו אותי</span>'}</div>
     </div>`).join('') : `<div class="empty">אין כרגע פריטים בקטגוריה הזו</div>`;
 }
 function setFilter(cat, sub=null){
@@ -978,7 +979,7 @@ function openProduct(id){
   $$('#mThumbs button').forEach(b=>b.onclick=()=>setMain(+b.dataset.i));
   setMain(0);
   let html = `<div class="eyebrow">${p.cat==='workshops'?'סדנאות':p.cat==='kits'?'ערכות':'מארזי מתנה'}</div><h2>${p.name}</h2>`;
-  if(p.price!=null) html += `<div class="price" id="mPrice"><b>${ils(p.options?p.options[0].price:p.price)}</b>${(p.options?p.options[0].was:p.was)?`<s>${ils(p.options?p.options[0].was:p.was)}</s>`:''} ${p.workshop?'<span class="sub">למשתתף</span>':''}${p.priceNote?` <span class="pnote">${p.priceNote}</span>`:''}</div>`;
+  if(p.price!=null) html += `<div class="price" id="mPrice"><b>${ils(p.options?p.options[0].price:p.price)}</b>${(p.options?p.options[0].was:p.was)?`<s>${ils(p.options?p.options[0].was:p.was)}</s>`:''} ${p.workshop?'<span class="sub">למשתתף</span>':''}${p.priceNote?` <a class="pnote" href="${wa('היי, אשמח לשמוע על הנחה לקבוצות ב'+p.name)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${p.priceNote} ←</a>`:''}</div>`;
   if(p.ageLabel) html += `<div style="margin:-6px 0 12px"><span class="agetag" style="margin:0">${p.ageLabel}</span></div>`;
   html += p.desc;
   if(p.workshop) html += `<div class="must">כדי להזמין סדנה חובה לתאם תאריך מראש בוואטסאפ! <a target="_blank" rel="noopener" href="${wa('היי! אשמח לתאם תאריך ל'+p.name)}">לתיאום תאריך ←</a></div>`;
