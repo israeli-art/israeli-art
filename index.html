@@ -274,6 +274,8 @@ footer img{height:44px;width:auto;margin:0 auto 10px;opacity:.85}
 .mslots.many{grid-template-columns:repeat(4,1fr)}
 #mMain video{width:100%;height:100%;object-fit:cover;display:block}
 .modal .main.contain img{object-fit:contain;background:#f4efe8}
+.modal .main.small img{padding:14%;box-sizing:border-box}
+.card .ph.small img{padding:9%;box-sizing:border-box;object-fit:contain;background:#f4efe8}
 .imgslbl{font-size:11px;letter-spacing:.14em;color:var(--muted);padding:0 8px 8px}
 .mslots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
 .mslots .slot{font-size:10.5px}
@@ -796,7 +798,7 @@ const PRODUCTS = [
    desc:`<p><b style="font-weight:600;color:var(--brown)">סדנה זולה לקבוצה גדולה.</b> רק 25 ₪ למשתתף.</p><p>מתאימה להפנינגים, לילדים וממש גם למבוגרים, ולקבוצות גדולות עם גילאים שונים.</p><p>כל משתתף מקבל בול עץ זית ומשייף אותו. אחר כך בוחר דוגמה של פרח או נוף ארץ ישראלי מהדוגמאות הקלילות שנביא, מצייר בעיפרון ואז באקריליק. בסוף מדביקים מגנט מאחור, והמגנט מוכן למקרר.</p><p><b style="font-weight:600;color:var(--brown)">בלי שבלונות, עם הסברים קלילים וקצת יצירתיות. כל אחד יכול להיות אומן!</b></p>`,
    meta:'מבצע! 25 ₪ במקום 39 ₪ למשתתף · מינימום 150 משתתפים · מגיעים לכל הארץ' },
  { id:'gift-tray', cat:'kits', name:'ערכת מגש עץ זית עם ידיות וינטג׳ בחריטה אישית', short:'ערכה עתידית · בקרוב',
-   price:null, imgs:['img/tray-sim-3.jpg','img/tray-sim-2.jpg','img/tray-sim-4.jpg','img/tray-sim-1.jpg'], imgsLabel:'הדמיה · להמחשה בלבד', future:true,
+   price:null, imgs:['img/tray-sim-3.jpg','img/tray-sim-2.jpg','img/tray-sim-4.jpg','img/tray-sim-1.jpg'], imgsLabel:'הדמיה · להמחשה בלבד', fit:'contain', small:true, future:true,
    desc:`<p><b style="font-weight:600;color:var(--brown)">התמונות להמחשה בלבד. בינתיים תהנו מהדמיה די קרובה למציאות :)</b></p><p>ערכה שווה שבדרך: מגש מעץ זית טבעי עם ידיות וינטג׳, ועליו חריטה של עיצוב אישי.</p><p>רוצים לשמוע ראשונים כשהיא תעלה? השאירו לנו הודעה.</p>`, meta:'' },
  { id:'gift-bottle', cat:'gifts', name:'בקבוק לשמן בעיצוב נופי הארץ', short:'מתנה ארצישראלית · בקרוב',
    price:49, was:79, unit:'בקבוק', min:1, physical:true, future:true,
@@ -880,7 +882,7 @@ function renderGrid(){
   $('#gridCount').textContent = (list.length===1 ? 'פריט אחד' : list.length + ' פריטים');
   $('#grid').innerHTML = list.length ? list.map(p=>`
     <div class="card" data-id="${p.id}">
-      <div class="ph">${img(p.imgs[0])}
+      <div class="ph${p.small?' small':''}">${img(p.imgs[0])}
         ${p.future ? `<span class="tag">בקרוב</span>` : p.was ? `<span class="tag sale">SALE</span>`:''}
         <div class="quick">${p.future?'לפרטים':'לפרטים ולהזמנה'}</div></div>
       <h3>${p.name}${p.ageLabel?`<span class="agetag">${p.ageLabel.replace('גיל ','').replace(' (או +7 בליווי מבוגר)','')}</span>`:''}</h3>
@@ -992,7 +994,7 @@ $$('[data-search]').forEach(f=>f.addEventListener('submit',e=>{ e.preventDefault
 /* ---------- product modal ---------- */
 function openProduct(id){
   const p = byId(id);
-  const setMain = i => { $('#mMain').innerHTML = img(p.imgs[i]); $('#mMain').classList.toggle('contain',!!p.fit); $$('#mThumbs button').forEach((b,j)=>b.classList.toggle('on',i===j)); };
+  const setMain = i => { $('#mMain').innerHTML = img(p.imgs[i]); $('#mMain').classList.toggle('contain',!!p.fit); $('#mMain').classList.toggle('small',!!p.small); $$('#mThumbs button').forEach((b,j)=>b.classList.toggle('on',i===j)); };
   $('#mThumbs').innerHTML = p.imgs.length>1 ? p.imgs.map((s,i)=>`<button data-i="${i}">${img(s)}</button>`).join('') : '';
   { const ol=$('#mImgsLbl'); if(ol) ol.remove(); if(p.imgsLabel) $('#mThumbs').insertAdjacentHTML('afterend',`<div class="imgslbl" id="mImgsLbl">${p.imgsLabel}</div>`); }
   $$('#mThumbs button').forEach(b=>b.onclick=()=>setMain(+b.dataset.i));
