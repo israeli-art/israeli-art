@@ -7,16 +7,7 @@
   "physical": true,
   "unit": "ערכה",
   "engrave": 0,
-  "options": [
-   {
-    "label": "מבצע היכרות",
-    "price": 359
-   },
-   {
-    "label": "מבצע היכרות ושיתוף",
-    "price": 329
-   }
-  ]
+  "options": []
  },
  "kit-magnets": {
   "name": "ערכה לסדנת מגנטים משפחתית מעץ זית",
