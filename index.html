@@ -1167,7 +1167,7 @@ function renderCart(){
     if($('#addrBox')){ $('#addrBox').style.display=home?'':'none'; ['city','street','house'].forEach(n=>{ const i=$(`#checkout [name=${n}]`); if(i) i.required=home; }); }
     if($('#shipRow')){ $('#shipRow').style.display=(hasPhys&&home)?'':'none'; $('#shipVal').textContent=c.ship?ils(c.ship):'חינם'; }
     $('#grandVal').textContent=ils(c.total);
-    if($('#freeHint')) $('#freeHint').innerHTML = home ? (c.ship ? `עוד ${ils(CONFIG.ship.freeOver-c.physSub)} בערכות והמשלוח חינם` : '<b style="color:var(--sale);font-weight:600">המשלוח עליכם!</b>') : '';
+    if($('#freeHint')) $('#freeHint').innerHTML = home ? (c.ship ? `עוד ${ils(CONFIG.ship.freeOver-c.physSub)} והמשלוח חינם` : '<b style="color:var(--sale);font-weight:600">המשלוח עליכם!</b>') : '';
     setPay();
   };
   $$('input[name=delivery]').forEach(r=>r.onchange=()=>{ delivery=r.value; setShip(); });
