@@ -289,8 +289,8 @@ footer img{height:44px;width:auto;margin:0 auto 10px;opacity:.85}
 .mslots.many{grid-template-columns:repeat(4,1fr)}
 #mMain video{width:100%;height:100%;object-fit:cover;display:block}
 .modal .main.contain img{object-fit:contain;background:#f4efe8}
-.modal .main.small img{padding:14%;box-sizing:border-box}
-.card .ph.small img{padding:9%;box-sizing:border-box;object-fit:contain;background:#f4efe8}
+.modal .main.small img,.modal .main.small video{padding:14%;box-sizing:border-box;object-fit:contain;background:#f4efe8}
+.card .ph.small img,.card .ph.small video{padding:9%;box-sizing:border-box;object-fit:contain;background:#f4efe8}
 .imgslbl{font-size:11px;letter-spacing:.14em;color:var(--muted);padding:0 8px 8px}
 .mslots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
 .mslots .slot{font-size:10.5px}
@@ -809,7 +809,7 @@ function img(src){return src.startsWith('art:')?ART[src.slice(4)]:src.endsWith('
 const PRODUCTS = [
  { id:'kit-lamp', cat:'kits', name:'ערכת פרימיום · סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית', short:'ערכה זוגית להכנה בבית',
    price:329, was:499, unit:'ערכה', min:1, physical:true,
-   imgs:['img/kitl-tied-field.jpg','img/kitl-open-top.jpg','img/kitl-open-out.jpg','img/kitl-flatlay.jpg','img/kitl-tied.jpg','img/kitl-side.jpg','img/kitl-res-1.jpg','img/kitl-res-2.jpg','img/kitl-res-3.jpg','img/kitl-res-4.jpg','img/lamp-straight.jpg','img/lamp-branch.jpg','img/lamp-wall-2.jpg'], fit:'contain', small:true,
+   imgs:['img/kitl-tied-field.jpg','img/kitl-open-top.jpg','img/kitl-open-out.jpg','img/kitl-flatlay.jpg','img/kitl-tied.jpg','img/kitl-side.jpg','img/kitl-res-1.jpg','img/kitl-res-2.jpg','img/kitl-res-3.jpg','img/kitl-res-4.jpg'],
    desc:`<p>ערכה מושקעת בעבודת יד. בערכה תקבלו כל מה שצריך כדי להכין בבית שני גופי תאורה מעץ זית. מושלם לפנק מישהו שאתם אוהבים, לדייט זוגי, או כמתנה לעובדים כשבא להשקיע.</p>
    <ul><li>חיבור USB ונורת לד</li><li>גודל המנורה בערך 30×10 ס״מ</li><li>כל פרוסת זית שונה, ולכן הגודל והדוגמה של העץ משתנים. התמונה להמחשה בלבד.</li></ul>`,
    meta:'מבצע השקה: 329 ₪ במקום 499 ₪, עד 15/1/2027.' },
@@ -914,7 +914,7 @@ function renderGrid(){
   $('#gridCount').textContent = (list.length===1 ? 'פריט אחד' : list.length + ' פריטים');
   $('#grid').innerHTML = list.length ? list.map(p=>`
     <div class="card" data-id="${p.id}">
-      <div class="ph${p.small?' small':''}">${img(p.imgs[0])}
+      <div class="ph small">${img(p.imgs[0])}
         ${p.future ? `<span class="tag">בקרוב</span>` : p.was ? `<span class="tag sale">SALE</span>`:''}
         <div class="quick">${p.future?'לפרטים':'לפרטים ולהזמנה'}</div></div>
       <h3>${p.name}${p.ageLabel?`<span class="agetag">${p.ageLabel.replace('גיל ','').replace(' (או +7 בליווי מבוגר)','')}</span>`:''}</h3>
@@ -1034,7 +1034,7 @@ $$('[data-search]').forEach(f=>f.addEventListener('submit',e=>{ e.preventDefault
 /* ---------- product modal ---------- */
 function openProduct(id){
   const p = byId(id);
-  const setMain = i => { $('#mMain').innerHTML = img(p.imgs[i]); $('#mMain').classList.toggle('contain',!!p.fit); $('#mMain').classList.toggle('small',!!p.small); $$('#mThumbs button').forEach((b,j)=>b.classList.toggle('on',i===j)); };
+  const setMain = i => { $('#mMain').innerHTML = img(p.imgs[i]); $('#mMain').classList.add('contain','small'); $$('#mThumbs button').forEach((b,j)=>b.classList.toggle('on',i===j)); };
   $('#mThumbs').innerHTML = p.imgs.length>1 ? p.imgs.map((s,i)=>`<button data-i="${i}">${img(s)}</button>`).join('') : '';
   { const ol=$('#mImgsLbl'); if(ol) ol.remove(); if(p.imgsLabel) $('#mThumbs').insertAdjacentHTML('afterend',`<div class="imgslbl" id="mImgsLbl">${p.imgsLabel}</div>`); }
   $$('#mThumbs button').forEach(b=>b.onclick=()=>setMain(+b.dataset.i));
