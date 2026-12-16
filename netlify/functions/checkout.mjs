@@ -6,6 +6,7 @@
 //   SUMIT_API_KEY     - מפתח ה-API הפרטי (לא נכנס לקוד ולא ל-GitHub)
 //   SITE_URL          - כתובת האתר, לדוגמה https://israeli-art.co.il
 import catalog from './catalog.json' with { type: 'json' };
+import { orders, newOrderId } from '../lib/orders.mjs';
 
 const SHIP_PRICE = 29, SHIP_FREE_OVER = 550;   // משלוח עד הבית לערכות
 const ALLOWED = ['https://israeli-art.co.il', 'https://www.israeli-art.co.il', 'https://israeli-art.github.io'];
@@ -66,13 +67,14 @@ export default async (req) => {
   }
   if (!items.length) return json(400, { error: 'empty' }, origin);
 
-  const orderId = clean(body.orderId, 40) || ('OZ' + Date.now().toString().slice(-6));
+  const orderId = newOrderId();   // נוצר בשרת: ייחודי ועד 12 תווים (אסמכתא ב-HFD)
   const d = body.details || {};
-  let addr = '';
+  let addr = '', address = null;
   if (physSub > 0 && d.delivery === 'home') {
     const a = d.address || {};
     const city = clean(a.city, 60), street = clean(a.street, 80), house = clean(a.house, 10);
     if (!city || !street || !house) return json(400, { error: 'address', message: 'חסרה כתובת למשלוח' }, origin);
+    address = { city, street, house, entrance: clean(a.entrance, 5), floor: clean(a.floor, 5), apt: clean(a.apt, 8), note: clean(a.note, 120) };
     addr = `${street} ${house}${a.entrance ? ' כניסה ' + clean(a.entrance, 5) : ''}${a.floor ? ' קומה ' + clean(a.floor, 5) : ''}${a.apt ? ' דירה ' + clean(a.apt, 8) : ''}, ${city}${a.note ? ' (' + clean(a.note, 120) + ')' : ''}`;
     if (physSub < SHIP_FREE_OVER) items.push({ Item: { Name: 'משלוח עד הבית', SKU: 'shipping' }, Quantity: 1, UnitPrice: SHIP_PRICE, Description: '' });
   }
@@ -111,6 +113,14 @@ export default async (req) => {
   const url = data?.Data?.RedirectURL;
   console.log('sumit status', data?.Status, url ? 'ok' : ('error: ' + (data?.UserErrorMessage || data?.TechnicalErrorDetails || '')));
   if (!url) return json(502, { error: 'sumit', message: data?.UserErrorMessage || 'שגיאה ביצירת התשלום' }, origin);
+  const total = items.reduce((s, i) => s + i.UnitPrice * i.Quantity, 0);
+  try {
+    await orders().setJSON(orderId, {
+      id: orderId, created: new Date().toISOString(), status: 'pending', total,
+      customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
+      items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`),
+    });
+  } catch (e) { console.log('blobs save failed', e.message); }
   return json(200, { url, orderId }, origin);
 };
 

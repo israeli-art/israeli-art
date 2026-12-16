@@ -1,0 +1,130 @@
+// לוגיקה משותפת: שמירת הזמנות, אימות תשלום מול SUMIT ופתיחת משלוח ב-HFD.
+//
+// משתני סביבה ב-Netlify (Keys and secrets):
+//   SUMIT_COMPANY_ID, SUMIT_API_KEY   - SUMIT
+//   HFD_TOKEN                         - הטוקן של HFD (סודי)
+//   HFD_CLIENT_ID                     - מספר הלקוח ב-HFD
+//   HFD_TEST_TOKEN (רשות)             - אם מוגדר, המשלוחים נפתחים בסביבת הבדיקות של HFD (לקוח 3399)
+//                                       ולא באמת. למחוק אחרי הבדיקה.
+//   HFD_STAGE_CODE (רשות)             - קוד שלב, אם HFD יבקשו
+import { getStore } from '@netlify/blobs';
+
+export const orders = () => getStore({ name: 'orders', consistency: 'strong' });
+
+export const newOrderId = () =>
+  'OZ' + Date.now().toString(36).slice(-6).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
+
+const cut = (v, n) => String(v ?? '').trim().slice(0, n);
+
+// ---------- SUMIT ----------
+async function sumit(path, body) {
+  const r = await fetch('https://api.sumit.co.il' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      Credentials: { CompanyID: Number(process.env.SUMIT_COMPANY_ID), APIKey: process.env.SUMIT_API_KEY },
+      ...body,
+    }),
+  });
+  const data = await r.json();
+  if (!data?.Data) throw new Error('sumit ' + (data?.UserErrorMessage || data?.TechnicalErrorDetails || r.status));
+  return data.Data;
+}
+
+// מחפש תשלום תקין ב-SUMIT לפי מספר ההזמנה (ExternalIdentifier). עובד גם לביט וגם כשהלקוח סגר את הדף.
+export async function listPayments(fromDate) {
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    const d = await sumit('/billing/payments/list/', { Date_From: fromDate.toISOString(), Date_To: new Date(Date.now() + 3600e3).toISOString(), Valid: true, StartIndex: i * 1000 });
+    out.push(...(d?.Payments || []));
+    if (!d?.HasNextPage) break;
+  }
+  return out;
+}
+
+export async function findPayment(order, paymentId) {
+  if (paymentId) {
+    const d = await sumit('/billing/payments/get/', { PaymentID: Number(paymentId) });
+    const p = d?.Payment;
+    if (p && p.ValidPayment && p.ExternalIdentifier === order.id) return p;
+  }
+  const list = await listPayments(new Date(new Date(order.created).getTime() - 3600e3));
+  return list.find((p) => p.ValidPayment && p.ExternalIdentifier === order.id) || null;
+}
+
+// ---------- HFD ----------
+export async function createShipment(order, payment) {
+  const test = !!process.env.HFD_TEST_TOKEN;
+  const base = test ? 'https://api-test.hfd.co.il/rest/v2' : 'https://api.hfd.co.il/rest/v2';
+  const token = test ? process.env.HFD_TEST_TOKEN : process.env.HFD_TOKEN;
+  const client = test ? 3399 : Number(process.env.HFD_CLIENT_ID);
+  if (!token || !client) throw new Error('hfd not configured');
+  const a = order.address, c = order.customer;
+  const body = {
+    clientNumber: client,
+    mesiraIsuf: 'מסירה',
+    shipmentTypeCode: 35,
+    cargoTypeHaloch: 10,
+    packsHaloch: '1',
+    ordererName: 'אומנות',
+    nameTo: cut(c.name, 20),
+    cityName: cut(a.city, 30),
+    streetName: cut(a.street, 30),
+    houseNum: cut(a.house, 5),
+    entrance: cut(a.entrance, 1),
+    floor: cut(a.floor, 2),
+    apartment: cut(a.apt, 4),
+    telFirst: cut(String(c.phone).replace(/[^\d+]/g, ''), 20),
+    addressRemarks: cut(a.note, 70),
+    shipmentRemarks: cut('ערכה מעץ זית · אומנות ארץ ישראלית', 80),
+    referenceNum1: cut(order.id, 12),
+    referenceNum2: cut(payment ? 'SUMIT' + payment.ID : '', 50),
+    email: cut(c.email, 100),
+    productsPrice: order.total,
+    productPriceCurrency: 'ILS',
+  };
+  if (process.env.HFD_STAGE_CODE) body.stageCode = Number(process.env.HFD_STAGE_CODE);
+  const r = await fetch(base + '/shipments/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(body),
+  });
+  const text = await r.text();
+  let d; try { d = JSON.parse(text); } catch { throw new Error('hfd ' + r.status + ' ' + text.slice(0, 200)); }
+  const num = Number(d.shipmentNumber) || Number(d.existingShipmentNumber);   // 500/600 = כבר נפתח משלוח עם אותה אסמכתא
+  if (!num) throw new Error('hfd ' + (d.errorCode || r.status) + ' ' + (d.errorMessage || text.slice(0, 200)));
+  return { number: num, rand: d.randNumber || '', test, line: d.deliveryLine, area: d.deliveryArea };
+}
+
+// ---------- תהליך מלא להזמנה אחת ----------
+// מחזיר את ההזמנה המעודכנת. בטוח להריץ כמה פעמים (לא יפתח שני משלוחים).
+export async function processOrder(id, paymentId, knownPayment) {
+  const store = orders();
+  const order = await store.get(id, { type: 'json' });
+  if (!order) return null;
+  if (order.status === 'pending') {
+    const p = knownPayment !== undefined ? knownPayment : await findPayment(order, paymentId);
+    if (!p) return order;
+    if (Math.abs(Number(p.Amount) - order.total) > 0.5) {
+      order.status = 'amount-mismatch'; order.payment = { id: p.ID, amount: p.Amount };
+      await store.setJSON(id, order); console.log('amount mismatch', id, p.Amount, order.total);
+      return order;
+    }
+    order.status = 'paid'; order.paidAt = new Date().toISOString(); order.payment = { id: p.ID, amount: p.Amount, doc: p.DocumentID };
+    await store.setJSON(id, order);
+    console.log('paid', id);
+  }
+  if (order.status === 'paid' && order.delivery === 'home' && !order.shipment) {
+    try {
+      order.shipment = await createShipment(order, order.payment && { ID: order.payment.id });
+      order.shipError = undefined;
+      console.log('hfd shipment', id, order.shipment.number, order.shipment.test ? '(TEST)' : '');
+    } catch (e) {
+      order.shipError = String(e.message || e).slice(0, 300);
+      order.shipTries = (order.shipTries || 0) + 1;
+      console.log('hfd error', id, order.shipError);
+    }
+    await store.setJSON(id, order);
+  }
+  return order;
+}

@@ -1244,6 +1244,8 @@ $('#tagree').onclick=()=>{ const c=document.querySelector('#checkout input[name=
   if(!q.has('paid') && !q.has('cancel')) return;
   if(window.top!==window.self){ try{ window.top.location.href=location.href; return; }catch(e){} }
   if(q.has('paid')){ cart=[]; coupon=''; save(); step='cart';
+    // אימות התשלום ופתיחת המשלוח בשרת (גם אם זה נכשל כאן, השרת משלים לבד תוך 20 דקות)
+    try{ if(CONFIG.checkoutUrl) fetch(CONFIG.checkoutUrl.replace(/checkout$/,'confirm'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:q.get('paid'),paymentId:q.get('og-paymentid')||''})}).catch(()=>{}); }catch(e){}
     $('#thanksNum').textContent='מספר הזמנה: '+q.get('paid'); $('#thanksWa').href=wa('היי! שילמתי באתר, הזמנה '+q.get('paid'));
     history.replaceState(null,'',location.pathname+'#thanks'); }
   else history.replaceState(null,'',location.pathname+'#shop');
