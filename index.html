@@ -117,9 +117,6 @@ aside.cats .sub button.on{color:var(--brown)}
 .trio{display:grid;grid-template-columns:repeat(3,165px);justify-content:center;gap:90px;padding:40px 0 60px}
 .trio a{display:block}
 .trio .ph{aspect-ratio:1;overflow:hidden;background:var(--sand)}
-.lamptile{position:relative}.lamptile img{display:block;width:100%;height:100%;object-fit:cover}
-.lamptile .lampon{position:absolute;inset:0;animation:lampflick 5s ease-in-out infinite}
-@keyframes lampflick{0%,42%{opacity:1}52%,88%{opacity:0}96%,100%{opacity:1}}
 .trio .soon{position:absolute;top:10px;right:10px;background:#fff;color:var(--ink);font-size:12px;letter-spacing:.08em;padding:4px 11px}
 .trio .ph img,.trio .ph svg{width:100%;height:100%;object-fit:cover;transition:transform .8s}
 .trio a:hover .ph img,.trio a:hover .ph svg{transform:scale(1.04)}
@@ -459,7 +456,7 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
         <div class="moodrow" data-rel="magnets"><a class="lbl" href="#shop">מגנטים ←</a><div class="slot filled"><img src="img/mag-daisy-wood.jpg" alt="מגנט מעץ זית עם פרחים לבנים" loading="lazy"></div><div class="slot filled"><img src="img/mag-atm-tree.jpg" alt="סדנת מגנטים מתחת לעץ" loading="lazy"></div><div class="slot filled"><img src="img/mag-sunset-wood.jpg" alt="מגנט מעץ זית עם שקיעה בים" loading="lazy"></div></div>
       </div>
       <div class="trio">
-        <a href="#shop" data-go="workshops"><div class="ph lamptile"><img src="img/lamp-wall-off.jpg" alt="גוף תאורה מעץ זית"><img class="lampon" src="img/lamp-wall-cream.jpg" alt="" aria-hidden="true"></div><h3>סדנאות</h3></a>
+        <a href="#shop" data-go="workshops"><div class="ph"><img src="img/lamp-wall-cream.jpg" alt="גוף תאורה מעץ זית"></div><h3>סדנאות</h3></a>
         <a href="#shop" data-go="kits"><div class="ph"><img src="img/kit-box-field.jpg" alt="ערכה של אומנות ארץ ישראלית בקופסה עם הלוגו" loading="lazy"></div><h3>ערכות</h3></a>
         <a href="#shop" data-go="gifts"><div class="ph" style="position:relative"><img src="img/gift-box.jpg" alt="מארז מתנה עטוף בסרט פשתן" loading="lazy"><span class="soon">בקרוב</span></div><h3>מארזי מתנה</h3></a>
       </div>
