@@ -4,7 +4,7 @@
 //   SUMIT_COMPANY_ID, SUMIT_API_KEY   - SUMIT
 //   HFD_TOKEN                         - הטוקן של HFD (סודי)
 //   HFD_CLIENT_ID                     - מספר הלקוח ב-HFD
-//   HFD_TEST_TOKEN (רשות)             - אם מוגדר, המשלוחים נפתחים בסביבת הבדיקות של HFD (לקוח 3399)
+//   HFD_TEST_TOKEN (רשות)             - אם מוגדר, משלוחים נפתחים בסביבת הבדיקות של HFD (לקוח 3399). לא להשאיר מוגדר!
 //                                       ולא באמת. למחוק אחרי הבדיקה.
 //   HFD_STAGE_CODE (רשות)             - קוד שלב, אם HFD יבקשו
 import { getStore } from '@netlify/blobs';
