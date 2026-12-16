@@ -117,6 +117,16 @@ aside.cats .sub button.on{color:var(--brown)}
 .trio{display:grid;grid-template-columns:repeat(3,165px);justify-content:center;gap:90px;padding:40px 0 60px}
 .trio a{display:block}
 .trio .ph{aspect-ratio:1;overflow:hidden;background:var(--sand)}
+.promo{padding:34px 20px 6px}
+.promo-in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:260px 1fr;gap:30px;align-items:center;background:#faf6f0;border:1px solid var(--line);padding:22px}
+.promo-in img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.promo-eye{display:inline-block;background:var(--sale);color:#fff;font-size:13px;letter-spacing:.12em;padding:5px 12px;margin-bottom:10px}
+.promo h2{font-size:24px;font-weight:500;margin:0 0 8px}
+.promo-price{font-size:22px;margin-bottom:4px}.promo-price b{color:var(--sale);font-weight:600}.promo-price s{color:var(--muted);font-size:16px;margin-right:6px}
+.promo-until{font-size:13px;color:var(--brown);margin-bottom:14px}
+.promo-mil{font-size:12.5px;line-height:1.6;color:var(--ink);margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.promo-small{font-size:11.5px;color:var(--muted);margin:0}
+@media (max-width:700px){.promo-in{grid-template-columns:1fr;gap:16px;padding:16px}.promo-in img{aspect-ratio:16/10}.promo h2{font-size:20px}}
 .trio .soon{position:absolute;top:10px;right:10px;background:#fff;color:var(--ink);font-size:12px;letter-spacing:.08em;padding:4px 11px}
 .trio .ph img,.trio .ph svg{width:100%;height:100%;object-fit:cover;transition:transform .8s}
 .trio a:hover .ph img,.trio a:hover .ph svg{transform:scale(1.04)}
@@ -450,6 +460,20 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
         </div>
       </div>
     </div>
+    <div class="promo" id="promo" data-until="2027-01-16">
+      <div class="promo-in">
+        <img src="img/lamp-wall-2.jpg" alt="ערכת פרמיום לגופי תאורה מעץ זית" loading="lazy">
+        <div class="promo-txt">
+          <div class="promo-eye">מבצע השקה מטורף!</div>
+          <h2>ערכת פרמיום · 2 גופי תאורה מעץ זית להכנה בבית</h2>
+          <div class="promo-price"><b>החל מ־329 ₪</b> <s>499 ₪</s></div>
+          <div class="promo-until">המבצע בתוקף עד 15/1/2027</div>
+          <a class="btn dark" href="#shop" data-open="kit-lamp">לפרטים והזמנה</a>
+          <p class="promo-mil"><b>משרתי ומשרתות מילואים:</b> כדאי לבדוק באתר קרן הסיוע למשרתי המילואים אילו הוצאות מוכרות להחזר עד סוף 2026, ולמי שעומד בקריטריונים. ההכרה בקבלה להחזר נתונה לשיקול דעת הקרן בלבד, ואנחנו לא מתחייבים שהיא תאושר.</p>
+          <p class="promo-small">* במבצע ההשקה זמן האספקה הוא עד 18 ימי עסקים.</p>
+        </div>
+      </div>
+    </div>
     <div class="wrap">
       <div class="mood">
         <div class="eyebrow" style="text-align:center">רגעים מהסדנאות</div>
@@ -693,7 +717,7 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
 
 <h3 id="shipping-policy">5. מדיניות משלוחים</h3>
 <ul>
-<li><b>משלוח עד הבית:</b> הערכות נשלחות עם חברת השליחויות HFD לכתובת שמסרתם בהזמנה. עלות המשלוח 29 ₪, ובהזמנת ערכות מעל 550 ₪ המשלוח חינם. זמן האספקה עד 12 ימי עסקים מיום ההזמנה, והשליח יתאם איתכם את המסירה.</li>
+<li><b>משלוח עד הבית:</b> הערכות נשלחות עם חברת השליחויות HFD לכתובת שמסרתם בהזמנה. עלות המשלוח 29 ₪, ובהזמנת ערכות מעל 550 ₪ המשלוח חינם. זמן האספקה עד 12 ימי עסקים מיום ההזמנה, והשליח יתאם איתכם את המסירה. במבצעים מיוחדים זמן האספקה עשוי להיות ארוך יותר, כפי שמצוין בדף המבצע (במבצע ההשקה: עד 18 ימי עסקים).</li>
 <li><b>איסוף עצמי ללא עלות:</b> מתבצע באיתמר, בתיאום הגעה מראש. חובה לאסוף עד שבוע מיום ההזמנה.</li>
 <li>יש לכם שאלה על המשלוח? דברו איתנו בוואטסאפ.</li>
 </ul>
@@ -916,6 +940,8 @@ $$('.moodrow[data-rel]').forEach(row=>row.addEventListener('click',ev=>{
   const e=RELATED[row.dataset.rel]; location.hash='#shop';
   setTimeout(()=>{ setFilter('all'); finderIds=e.ids; finderTitle=e.t; $$('#cats button[data-cat]').forEach(b=>b.classList.remove('on')); renderGrid(); window.scrollTo(0,0); },0);
 }));
+(function(){ const pr=document.getElementById('promo'); if(pr && new Date()>=new Date(pr.dataset.until)) pr.remove(); })();
+$$('[data-open]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); location.hash='#shop'; setTimeout(()=>openProduct(a.dataset.open),50); }));
 $$('[data-ev]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>{ const e=EVENTS[a.dataset.ev]; setFilter('all'); finderIds=e.ids; finderTitle=e.t; $$('#cats button[data-cat]').forEach(b=>b.classList.remove('on')); renderGrid(); },0)));
 $$('[data-go]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>setFilter(a.dataset.go),0)));
 $('#grid').addEventListener('click', e=>{const c=e.target.closest('.card'); if(c) openProduct(c.dataset.id)});
