@@ -139,18 +139,18 @@ aside.cats .sub button.on{color:var(--brown)}
 .rev.real p{margin:10px 0 14px}
 .rev .who{margin-top:auto;font-size:12px;color:var(--muted);letter-spacing:.04em}
 .revs:has(.real){grid-template-columns:repeat(2,1fr)}
-.revs.chats{grid-template-columns:repeat(2,1fr);align-items:start}
-.chat{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#efe7de}
-.chead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f7f3ee;border-bottom:1px solid var(--line)}
-.chead .av{width:34px;height:34px;border-radius:50%;background:#d8c8b6;color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:0 0 auto}
-.chead b{display:block;font-size:14px;font-weight:600;color:var(--ink)}
-.chead small{display:block;font-size:11.5px;color:var(--muted);line-height:1.4}
-.cbody{padding:14px 12px 16px;display:flex;flex-direction:column;gap:3px}
-.bub{max-width:82%;padding:7px 11px;border-radius:10px;font-size:14px;line-height:1.55;color:#1f1b17;box-shadow:0 1px .5px rgba(0,0,0,.12);position:relative}
+.revs.chats{grid-template-columns:repeat(3,1fr);gap:46px 34px;align-items:start;max-width:1000px;margin:0 auto;padding-bottom:50px}
+.chat{margin:0}
+.cbody{background:#efeae2;border-radius:12px;padding:14px 10px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.bub{max-width:84%;padding:6px 9px 6px;border-radius:8px;font-size:13px;line-height:1.5;color:#111b21;box-shadow:0 1px .5px rgba(11,20,26,.13);position:relative;font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
 .bub.in{align-self:flex-start;background:#fff}
-.bub.out{align-self:flex-end;background:#dcf5d0;margin-top:10px}
+.bub.out{align-self:flex-end;background:#d9fdd3;margin-top:9px}
 .bub.in.first{border-top-right-radius:0}
 .bub.out.first{border-top-left-radius:0}
+.bub .tm{float:left;margin:7px 10px -4px 0;font-size:10.5px;color:#667781;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;direction:ltr}
+.bub .tk{color:#8696a0}.bub .tk.rd{color:#53bdeb}
+.chat figcaption{margin-top:10px;font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+.chat figcaption b{color:var(--ink);font-weight:600}
 
 .revform{max-width:520px;margin:20px auto 90px;text-align:center}
 
@@ -394,6 +394,7 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
   .trio h3{font-size:12px;letter-spacing:.06em}
   .about,.contact{grid-template-columns:1fr;gap:30px}
   .revs,.revs:has(.real),.revs.chats{grid-template-columns:1fr}
+  .revs.chats{max-width:340px;gap:38px}
   .modal{grid-template-columns:1fr}
   .hero{height:auto}
   .hero>img{height:300px}
@@ -563,13 +564,13 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
     <div class="wrap">
       <div class="pagehead"><div class="eyebrow">מה אומרים עלינו</div><h1>חוות דעת</h1><p>היינו אצלכם בסדנה? הכנתם ערכה בבית? נשמח לשמוע.</p></div>
       <div class="revs chats">
-        <div class="chat"><div class="chead"><span class="av">כ</span><div><b>כ.</b><small>סדנה לזוגות בפסגת זאב</small></div></div><div class="cbody"><div class="bub in first">היה מהמם!</div><div class="bub in">סדנה מהממת לזוגות במחיר מעולה! הרבה אמרו לי שנהנו מאוד.</div><div class="bub out first">וואי איזה כיף לשמוע! תודה רבה 🙏</div></div></div>
-        <div class="chat"><div class="chead"><span class="av">ר</span><div><b>ר.</b><small>רכזת פנימייה לנערים בסיכון</small></div></div><div class="cbody"><div class="bub in first">הם עפו עליך ברמות</div><div class="bub in">ואם הסדנה הרשימה אותם אז היא כנראה באמת הייתה טובה, כי קשה להרשים אותם.</div><div class="bub out first">וואי, מעריכה מאוד את התגובה המפרגנת! גם אני נהניתי איתם ממש 💛</div></div></div>
-        <div class="chat"><div class="chead"><span class="av">ל</span><div><b>ל.</b><small>רכזת חוסן, בנימין</small></div></div><div class="cbody"><div class="bub in first">הי מותק, ההרשמה לסדנה שלך הייתה מטורפפפת (כמעט כולן)</div><div class="bub in">רלוונטי להכפיל לשני סבבים?</div><div class="bub out first">איזה כיף!! בטח, נשמח להגיע לשני סבבים 😊</div></div></div>
-        <div class="chat"><div class="chead"><span class="av">א</span><div><b>א.</b><small>רכזת תרבות ביישוב בשומרון</small></div></div><div class="cbody"><div class="bub in first">אני מתרגשת פה!</div><div class="bub in">זה מעולם לא היה ככה קל! כל פעם אני חופרת להם ימים.</div><div class="bub in">תתחילי לחשוב על סדנה לט״ו בשבט…</div><div class="bub out first">וואי תודה רבה! כבר מתחילה לחשוב 🌳</div></div></div>
-        <div class="chat"><div class="chead"><span class="av">ח</span><div><b>ח.</b><small>רכזת חוסן חטיבתית, סדנה בהפנינג למשפחות המילואים</small></div></div><div class="cbody"><div class="bub in first">היה מהמם, תודה! כמובן אמליץ עליך לקולגות שלי בחטיבה.</div><div class="bub out first">תודה רבה! גם אני נהניתי ממש, היה מרגש לפגוש את המשפחות 💛</div></div></div>
-        <div class="chat"><div class="chead"><span class="av">ע</span><div><b>ע.</b><small>מנהלת משאבי אנוש</small></div></div><div class="cbody"><div class="bub in first">היה מעולה ממש ממש!</div><div class="bub in">טל הייתה מהממת ונעימה וטובה! זו יצירה ממש כיפית, והיה פשוט מדויק לצרכים שלנו.</div><div class="bub out first">וואי מעריכה מאוד! שמחה שזה התאים לכם בדיוק 🙏</div></div></div>
-        <div class="chat"><div class="chead"><span class="av">י</span><div><b>י.</b><small>סדנה למורות בחוות העיטם</small></div></div><div class="cbody"><div class="bub in first">היה נפלא נפלא!! המורות יצאו מגדרן מרוב מחמאות.</div><div class="bub in">שוב תודה גדולה, גם לצוות שבא איתך, נמליץ עליך!!</div><div class="bub out first">איזה כיף! גם אני נהניתי ממש, תודה רבה 💛</div></div></div>
+        <figure class="chat"><div class="cbody"><div class="bub in first">היה מהמם!<span class="tm">23:14</span></div><div class="bub in">סדנה מהממת לזוגות במחיר מעולה! הרבה אמרו לי שנהנו מאוד.<span class="tm">23:15</span></div><div class="bub out first">וואי איזה כיף לשמוע! תודה רבה 🙏<span class="tm">23:31<svg class="tk rd" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>כ.</b> · סדנה לזוגות בפסגת זאב</figcaption></figure>
+        <figure class="chat"><div class="cbody"><div class="bub in first">הם עפו עליך ברמות<span class="tm">16:02</span></div><div class="bub in">ואם הסדנה הרשימה אותם אז היא כנראה באמת הייתה טובה, כי קשה להרשים אותם.<span class="tm">16:03</span></div><div class="bub out first">וואי, מעריכה מאוד את התגובה המפרגנת! גם אני נהניתי איתם ממש 💛<span class="tm">16:20<svg class="tk rd" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>ר.</b> · רכזת פנימייה לנערים בסיכון</figcaption></figure>
+        <figure class="chat"><div class="cbody"><div class="bub in first">הי מותק, ההרשמה לסדנה שלך הייתה מטורפפפת (כמעט כולן)<span class="tm">10:41</span></div><div class="bub in">רלוונטי להכפיל לשני סבבים?<span class="tm">10:41</span></div><div class="bub out first">איזה כיף!! בטח, נשמח להגיע לשני סבבים 😊<span class="tm">11:08<svg class="tk" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>ל.</b> · רכזת חוסן, בנימין</figcaption></figure>
+        <figure class="chat"><div class="cbody"><div class="bub in first">אני מתרגשת פה!<span class="tm">21:56</span></div><div class="bub in">זה מעולם לא היה ככה קל! כל פעם אני חופרת להם ימים.<span class="tm">21:56</span></div><div class="bub in">תתחילי לחשוב על סדנה לט״ו בשבט…<span class="tm">21:57</span></div><div class="bub out first">וואי תודה רבה! כבר מתחילה לחשוב 🌳<span class="tm">22:12<svg class="tk rd" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>א.</b> · רכזת תרבות ביישוב בשומרון</figcaption></figure>
+        <figure class="chat"><div class="cbody"><div class="bub in first">היה מהמם, תודה! כמובן אמליץ עליך לקולגות שלי בחטיבה.<span class="tm">19:23</span></div><div class="bub out first">תודה רבה! גם אני נהניתי ממש, היה מרגש לפגוש את המשפחות 💛<span class="tm">19:40<svg class="tk rd" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>ח.</b> · רכזת חוסן חטיבתית, סדנה בהפנינג למשפחות המילואים</figcaption></figure>
+        <figure class="chat"><div class="cbody"><div class="bub in first">היה מעולה ממש ממש!<span class="tm">13:07</span></div><div class="bub in">טל הייתה מהממת ונעימה וטובה! זו יצירה ממש כיפית, והיה פשוט מדויק לצרכים שלנו.<span class="tm">13:08</span></div><div class="bub out first">וואי מעריכה מאוד! שמחה שזה התאים לכם בדיוק 🙏<span class="tm">13:35<svg class="tk" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>ע.</b> · מנהלת משאבי אנוש</figcaption></figure>
+        <figure class="chat"><div class="cbody"><div class="bub in first">היה נפלא נפלא!! המורות יצאו מגדרן מרוב מחמאות.<span class="tm">17:48</span></div><div class="bub in">שוב תודה גדולה, גם לצוות שבא איתך, נמליץ עליך!!<span class="tm">17:49</span></div><div class="bub out first">איזה כיף! גם אני נהניתי ממש, תודה רבה 💛<span class="tm">18:02<svg class="tk rd" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.1.6 4.5 8.1 1.6 5.4.5 6.6l4.1 3.8L12.3 1.7zM15.4.6 8.8 8.1l-.9-.8-1.1 1.2 2.1 1.9L16.6 1.7z" fill="currentColor"/></svg></span></div></div><figcaption><b>י.</b> · סדנה למורות בחוות העיטם</figcaption></figure>
       </div>
       <div class="revform">
         <a class="btn wa-review" target="_blank" rel="noopener">שלחו לנו חוות דעת בוואטסאפ</a>
