@@ -19,17 +19,17 @@
   "engrave": 0,
   "options": [
    {
-    "label": "10 מגנטים",
+    "label": "10 בולי עץ",
     "price": 259,
     "freeShip": false
    },
    {
-    "label": "15 מגנטים",
+    "label": "15 בולי עץ",
     "price": 329,
     "freeShip": false
    },
    {
-    "label": "30 מגנטים",
+    "label": "30 בולי עץ",
     "price": 409,
     "freeShip": false
    }
