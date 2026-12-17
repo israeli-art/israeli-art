@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://israeli-art.co.il/sitemap.xml
