@@ -20,15 +20,18 @@
   "options": [
    {
     "label": "10 מגנטים",
-    "price": 259
+    "price": 259,
+    "freeShip": false
    },
    {
-    "label": "20 מגנטים",
-    "price": 418
+    "label": "15 מגנטים",
+    "price": 329,
+    "freeShip": false
    },
    {
     "label": "30 מגנטים",
-    "price": 447
+    "price": 447,
+    "freeShip": true
    }
   ]
  },

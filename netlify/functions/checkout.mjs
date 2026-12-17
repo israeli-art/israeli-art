@@ -44,7 +44,7 @@ export default async (req) => {
 
   const lines = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
   const items = [];
-  let physSub = 0;
+  let physSub = 0, freeShip = false;
   for (const l of lines) {
     const p = catalog[l.id];
     if (!p) return json(400, { error: 'item', id: l.id }, origin);
@@ -55,6 +55,7 @@ export default async (req) => {
       const o = p.options[Number(l.opt) || 0];
       if (!o) return json(400, { error: 'option', id: l.id }, origin);
       unit = o.price; label = ' · ' + o.label;
+      if (o.freeShip) freeShip = true;
     }
     if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
     if (p.physical) physSub += unit * qty;
@@ -76,7 +77,7 @@ export default async (req) => {
     if (!city || !street || !house) return json(400, { error: 'address', message: 'חסרה כתובת למשלוח' }, origin);
     address = { city, street, house, entrance: clean(a.entrance, 5), floor: clean(a.floor, 5), apt: clean(a.apt, 8), note: clean(a.note, 120) };
     addr = `${street} ${house}${a.entrance ? ' כניסה ' + clean(a.entrance, 5) : ''}${a.floor ? ' קומה ' + clean(a.floor, 5) : ''}${a.apt ? ' דירה ' + clean(a.apt, 8) : ''}, ${city}${a.note ? ' (' + clean(a.note, 120) + ')' : ''}`;
-    if (physSub < SHIP_FREE_OVER) items.push({ Item: { Name: 'משלוח עד הבית', SKU: 'shipping' }, Quantity: 1, UnitPrice: SHIP_PRICE, Description: '' });
+    if (physSub < SHIP_FREE_OVER && !freeShip) items.push({ Item: { Name: 'משלוח עד הבית', SKU: 'shipping' }, Quantity: 1, UnitPrice: SHIP_PRICE, Description: '' });
   }
   const desc = [
     `הזמנה מהאתר ${orderId}`,
