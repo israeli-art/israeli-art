@@ -82,7 +82,7 @@ export default async (req) => {
   const desc = [
     `הזמנה מהאתר ${orderId}`,
     addr && `משלוח עד הבית: ${addr}`,
-    !addr && physSub > 0 && `איסוף עצמי: איתמר`,
+    !addr && physSub > 0 && `איסוף עצמי: ${['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר'}`,
     d.wsplace && `מקום הסדנה: ${clean(d.wsplace, 80)}`,
     d.wsdate && `תאריך הסדנה: ${clean(d.wsdate, 20)}`,
     d.wsnote && `הערות: ${clean(d.wsnote, 200)}`,
