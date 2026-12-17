@@ -10,7 +10,7 @@
   "options": []
  },
  "kit-magnets": {
-  "name": "ערכה לסדנת מגנטים משפחתית מעץ זית",
+  "name": "ערכה לסדנת ציור על בולי עץ",
   "price": 259,
   "min": 1,
   "workshop": false,
@@ -43,7 +43,7 @@
   "options": []
  },
  "ws-magnets": {
-  "name": "סדנת מגנטים מבולי עץ זית",
+  "name": "סדנת ציור על בולי עץ",
   "price": 25,
   "min": 150,
   "workshop": true,
