@@ -1342,6 +1342,10 @@ $('#tagree').onclick=()=>{ const c=document.querySelector('#checkout input[name=
   else history.replaceState(null,'',location.pathname+'#shop');
 })();
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href*="wa.me"]'); if(a) track('generate_lead',{method:'whatsapp'}); }, true);
+// קישורי מבצע ההשקה שכבר הופצו (utm_campaign=launch …#shop/kit-lamp) נפתחים בדף הבית
+(function(){ try{ const q=new URLSearchParams(location.search);
+  if(q.get('utm_campaign')==='launch' && /^#shop\/kit-lamp/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+}catch(e){} })();
 wireLinks(); renderGrid(); updateBadge(); route();
 </script>
 <div id="glb" role="dialog" aria-label="דוגמאות להוראות"><button class="x" aria-label="סגירה">✕</button><button class="pv" aria-label="הקודם" dir="ltr">›</button><img alt=""><button class="nx" aria-label="הבא" dir="ltr">‹</button><div class="cnt"></div></div>
