@@ -48,6 +48,7 @@ export default async (req) => {
   for (const l of lines) {
     const p = catalog[l.id];
     if (!p) return json(400, { error: 'item', id: l.id }, origin);
+    if (p.workshop) return json(400, { error: 'workshop_whatsapp', id: l.id }, origin);   // סדנאות מזמינים בוואטסאפ
     const qty = Math.floor(Number(l.qty));
     if (!(qty >= p.min && qty <= 2000)) return json(400, { error: 'qty', id: l.id }, origin);
     let unit = p.price, label = '';
@@ -60,7 +61,7 @@ export default async (req) => {
     if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
     if (p.physical) physSub += unit * qty;
     items.push({
-      Item: { Name: (p.name + label).slice(0, 190), SKU: l.id },
+      Item: { Name: (p.name + label + (p.shipNote ? ' · ' + p.shipNote : '')).slice(0, 190), SKU: l.id },
       Quantity: qty,
       UnitPrice: unit,
       Description: p.workshop ? `${qty} משתתפים` : '',

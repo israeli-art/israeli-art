@@ -7,6 +7,7 @@
   "physical": true,
   "unit": "ערכה",
   "engrave": 0,
+  "shipNote": "זמן האספקה במבצע ההשקה: עד 18 ימי עסקים",
   "options": []
  },
  "kit-magnets": {
@@ -17,6 +18,7 @@
   "physical": true,
   "unit": "ערכה",
   "engrave": 0,
+  "shipNote": "",
   "options": [
    {
     "label": "10 בולי עץ",
@@ -43,6 +45,7 @@
   "physical": false,
   "unit": "משתתף",
   "engrave": 0,
+  "shipNote": "",
   "options": []
  },
  "ws-magnets": {
@@ -53,6 +56,7 @@
   "physical": false,
   "unit": "משתתף",
   "engrave": 0,
+  "shipNote": "",
   "options": []
  },
  "ws-hangers": {
@@ -63,6 +67,7 @@
   "physical": false,
   "unit": "משתתף",
   "engrave": 0,
+  "shipNote": "",
   "options": []
  }
 }

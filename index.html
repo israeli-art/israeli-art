@@ -502,8 +502,8 @@ footer .flinks a{border-bottom:1px solid #d9cfc4}
       </div>
       <div class="trio">
         <a href="#shop" data-go="workshops"><div class="ph"><img src="img/lamp-wall-cream.jpg" alt="גוף תאורה מעץ זית"></div><h3>סדנאות</h3></a>
-        <a href="#shop" data-go="kits"><div class="ph"><img src="img/kit-box-field-cream.jpg" alt="ערכה של אומנות ארץ ישראלית בקופסה עם הלוגו" loading="lazy"></div><h3>ערכות</h3></a>
-        <a href="#shop" data-go="gifts"><div class="ph" style="position:relative"><img src="img/gift-box-cream.jpg" alt="מארז מתנה עטוף בסרט פשתן" loading="lazy"><span class="soon">בקרוב</span></div><h3>מארזי מתנה</h3></a>
+        <a href="#shop" data-go="kits"><div class="ph"><img src="img/kit-box-field.jpg" alt="ערכה של אומנות ארץ ישראלית בקופסה עם הלוגו" loading="lazy"></div><h3>ערכות</h3></a>
+        <a href="#shop" data-go="gifts"><div class="ph" style="position:relative"><img src="img/gift-box.jpg" alt="מארז מתנה עטוף בסרט פשתן" loading="lazy"><span class="soon">בקרוב</span></div><h3>מארזי מתנה</h3></a>
       </div>
       <div class="events">
         <div class="eyebrow">לאיזה אירוע אתם מחפשים סדנה?</div>
@@ -826,11 +826,11 @@ function img(src){return src.startsWith('art:')?ART[src.slice(4)]:src.endsWith('
 
 /* ---------- products ---------- */
 const PRODUCTS = [
- { id:'kit-lamp', cat:'kits', name:'ערכת פרימיום · סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית', short:'ערכה זוגית להכנה בבית',
+ { id:'kit-lamp', cat:'kits', name:'ערכת פרימיום · סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית', short:'ערכה זוגית להכנה בבית', shipNote:'זמן האספקה במבצע ההשקה: עד 18 ימי עסקים',
    price:329, was:499, unit:'ערכה', min:1, physical:true,
    imgs:['img/kitl-tied-field.jpg','img/kitl-bedroom.jpg','img/kitl-sconce.jpg','img/kitl-open-top.jpg','img/kitl-flatlay.jpg','img/kitl-tied.jpg','img/kitl-side.jpg','img/kitl-video-2.mp4'],
    desc:`<p>ערכה מושקעת בעבודת יד. בערכה תקבלו כל מה שצריך כדי להכין בבית שני גופי תאורה מעץ זית. מושלם לפנק מישהו שאתם אוהבים, לדייט זוגי, או כמתנה לעובדים כשבא להשקיע.</p>
-   <ul><li>זמן ההכנה: כחצי שעה</li><li>חיבור USB ונורת לד</li><li>גודל המנורה בערך 30×10 ס״מ</li><li>כל פרוסת זית שונה, ולכן הגודל והדוגמה של העץ משתנים. התמונה להמחשה בלבד.</li></ul>`,
+   <ul><li>זמן ההכנה: כחצי שעה</li><li><b style="font-weight:600">זמן האספקה במבצע ההשקה: עד 18 ימי עסקים</b></li><li>חיבור USB ונורת לד</li><li>גודל המנורה בערך 30×10 ס״מ</li><li>כל פרוסת זית שונה, ולכן הגודל והדוגמה של העץ משתנים. התמונה להמחשה בלבד.</li></ul>`,
    meta:'מבצע השקה: 329 ₪ במקום 499 ₪, עד 15/1/2027.' },
  { id:'kit-magnets', cat:'kits', name:'ערכה לסדנת ציור על בולי עץ', short:'10, 15 או 30 בולי עץ',
    price:259, was:299, options:[{label:'10 בולי עץ',price:259,was:299,sub:'25.9 ₪ לבול'},{label:'15 בולי עץ',price:329,was:389,sub:'21.9 ₪ לבול'},{label:'30 בולי עץ',price:447,was:599,sub:'14.9 ₪ לבול!',badge:'מבצע מטורף!'}], unit:'ערכה', min:1, physical:true,
@@ -874,7 +874,8 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 let cart = store.get('oz-cart', []);          // [{id, qty, engrave}]
-cart = cart.filter(l=>PRODUCTS.some(p=>p.id===l.id && !p.future && p.price!=null));   // מוצרים שהוסרו מהאתר
+cart = cart.filter(l=>PRODUCTS.some(p=>p.id===l.id && !p.future && !p.workshop && p.price!=null));   // סדנאות מזמינים רק בוואטסאפ
+   // מוצרים שהוסרו מהאתר
 let coupon = store.get('oz-coupon', '');
 
 const $ = s => document.querySelector(s);
@@ -1075,9 +1076,10 @@ function openProduct(id){
     html += `<div class="addrow">
       <div><label>${p.workshop?'מספר משתתפים':'כמות'}</label>
       <div class="qty"><button type="button" data-d="1">+</button><input id="mQty" type="number" min="${p.min}" value="${p.min}"><button type="button" data-d="-1">−</button></div></div>
-      <div style="display:flex;gap:8px;align-self:flex-end"><button class="btn" id="mAdd">הוספה לסל</button><button class="btn dark" id="mBuy">לתשלום עכשיו</button></div></div>
+      <div style="display:flex;gap:8px;align-self:flex-end">${p.workshop?`<a class="btn dark" id="mWa" target="_blank" rel="noopener" href="#">להזמנת הסדנה בוואטסאפ</a>`:`<button class="btn" id="mAdd">הוספה לסל</button><button class="btn dark" id="mBuy">לתשלום עכשיו</button>`}</div></div>
       ${p.workshop?`<div class="minnote">מינימום ${p.min} משתתפים להזמנה</div><div class="grouptotal" id="gTotal"></div>`:''}
       <div class="hint" id="mHint"></div>`;
+    if(p.shipNote) html += `<div class="must" style="margin-top:10px">🚚 ${p.shipNote}</div>`;
   }
   if(p.meta) html += `<div class="meta">${p.meta}</div>`;
   if(!p.future) html += `<a class="wa-quote" target="_blank" rel="noopener" href="${wa('היי! אשמח להצעת מחיר עבור '+p.name)}">הזמנה בכמות גדולה? קבלו הצעת מחיר עם הנחה בוואטסאפ</a>`;
@@ -1086,7 +1088,7 @@ function openProduct(id){
   if(p.options) $$('#mInfo input[name=mOpt]').forEach(r=>r.onchange=()=>{ const o=p.options[+r.value]; $('#mPrice').innerHTML=`<b>${ils(o.price)}</b>${o.was?`<s>${ils(o.was)}</s>`:''}`; });
   if(!p.future){
     const q = $('#mQty');
-    const upd = ()=>{ const g=$('#gTotal'); if(!g) return; const n=Math.max(p.min,Math.floor(+q.value||0)); g.innerHTML=`לקבוצה של ${n} משתתפים: <b>${ils(n*p.price)}</b>${p.was?` <s style="color:var(--muted);font-size:12px">${ils(n*p.was)}</s>`:''}`; };
+    const upd = ()=>{ const w=$('#mWa'); if(w) w.href=wa(`היי! אשמח להזמין ${p.name} לקבוצה של ${Math.max(p.min,Math.floor(+q.value||0))} משתתפים. מה התאריכים הפנויים?`); const g=$('#gTotal'); if(!g) return; const n=Math.max(p.min,Math.floor(+q.value||0)); g.innerHTML=`לקבוצה של ${n} משתתפים: <b>${ils(n*p.price)}</b>${p.was?` <s style="color:var(--muted);font-size:12px">${ils(n*p.was)}</s>`:''}`; };
     q.addEventListener('input',upd);
     $$('#mInfo .qty button').forEach(b=>b.onclick=()=>{q.value=Math.max(p.min,(+q.value||0)+(+b.dataset.d)); $('#mHint').textContent=''; upd();});
     q.onchange=()=>{ const v=Math.floor(+q.value||0); if(v<p.min){ q.value=p.min; $('#mHint').textContent=`לא ניתן להזמין פחות מ־${p.min}${p.workshop?' משתתפים':''}`; } upd(); };
@@ -1098,8 +1100,8 @@ function openProduct(id){
       addToCart(p.id, n, p.engrave ? $('#mEngrave').checked : false, oi);
       return true;
     };
-    $('#mAdd').onclick=()=>{ if(doAdd()){ closeAll(); toast('נוסף לסל ✓'); } };
-    $('#mBuy').onclick=()=>{ if(doAdd()){ closeAll(); openCart(); setTimeout(()=>{ const f=document.getElementById('checkout'); if(f) f.querySelector('input').scrollIntoView({behavior:'smooth',block:'center'}); },350); } };
+    if($('#mAdd')) $('#mAdd').onclick=()=>{ if(doAdd()){ closeAll(); toast('נוסף לסל ✓'); } };
+    if($('#mBuy')) $('#mBuy').onclick=()=>{ if(doAdd()){ closeAll(); openCart(); setTimeout(()=>{ const f=document.getElementById('checkout'); if(f) f.querySelector('input').scrollIntoView({behavior:'smooth',block:'center'}); },350); } };
   }
   $('#overlay').classList.add('on'); $('#modal').classList.add('on');
 }
@@ -1157,7 +1159,7 @@ function renderCart(){
         <div class="th">${img(l.p.imgs[0])}</div>
         <div>
           <div class="nm">${l.p.name}${l.oname}</div>
-          <div class="ex">${ils(l.unit)} ל${l.p.unit}${l.engrave&&l.p.engrave?' · כולל חריטה אישית':''}${l.p.workshop?` · מינימום ${l.p.min} משתתפים`:''}</div>
+          <div class="ex">${ils(l.unit)} ל${l.p.unit}${l.engrave&&l.p.engrave?' · כולל חריטה אישית':''}${l.p.workshop?` · מינימום ${l.p.min} משתתפים`:''}${l.p.shipNote?`<br><b style="color:var(--sale);font-weight:600">${l.p.shipNote}</b>`:''}</div>
           <div style="margin-top:6px;display:flex;gap:12px;align-items:center">
             <div class="qty"><button data-q="${i}" data-d="1">+</button><input data-qi="${i}" type="number" value="${l.qty}" min="${l.p.min}"><button data-q="${i}" data-d="-1">−</button></div>
             <button class="rm" data-rm="${i}">הסרה</button>
@@ -1187,6 +1189,7 @@ function renderCart(){
           <label><input type="radio" name="delivery" value="pickup" ${delivery==='pickup'?'checked':''}><span>איסוף עצמי באריאל או באיתמר<small>ללא עלות · בתיאום מראש</small></span></label>
           <label><input type="radio" name="delivery" value="home" ${delivery==='home'?'checked':''}><span>משלוח עד הבית<small>${ils(CONFIG.ship.price)} · עד 14 ימי עסקים · חינם מעל ${ils(CONFIG.ship.freeOver)}</small></span></label>
         </div>
+        ${lines.some(l=>l.p.shipNote)?`<div class="must" style="margin:10px 0 0">${lines.find(l=>l.p.shipNote).p.shipNote} (ערכת גופי התאורה).</div>`:''}
         <div id="pickBox" class="pay" style="${delivery==='pickup'?'':'display:none'};margin-top:10px"><label style="all:unset;display:block;font-size:13px;color:var(--muted);margin-bottom:6px">בחרו נקודת איסוף:</label>${PICKUPS.map((x,i)=>`<label><input type="radio" name="pickloc" value="${x}" ${i===0?'checked':''}><span>${x}</span></label>`).join('')}</div>
         <div id="addrBox" style="${delivery==='home'?'':'display:none'};margin-top:10px">
           <div class="row"><label>עיר / יישוב</label><input name="city" autocomplete="address-level2"></div>
