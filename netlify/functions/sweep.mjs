@@ -1,6 +1,6 @@
 // רץ אוטומטית כל 20 דקות: משלים הזמנות ששולמו אבל הלקוח לא חזר לאתר (סגר את הדף, שילם בביט וכו'),
 // ומנסה שוב לפתוח משלוח אם HFD נכשל.
-import { orders, listPayments, processOrder } from '../lib/orders.mjs';
+import { orders, listPayments, processOrder, needsNotify } from '../lib/orders.mjs';
 
 export default async () => {
   const store = orders();
@@ -10,7 +10,8 @@ export default async () => {
   for (const { key } of blobs) {
     const o = await store.get(key, { type: 'json' });
     if (!o || new Date(o.created).getTime() < since) continue;
-    if (o.status === 'pending' || (o.status === 'paid' && o.delivery === 'home' && !o.shipment && (o.shipTries || 0) < 6)) open.push(o);
+    if (o.status === 'pending' || (o.status === 'paid' && o.delivery === 'home' && !o.shipment && (o.shipTries || 0) < 6)
+        || needsNotify(o)) open.push(o);
   }
   if (!open.length) return;
   const pending = open.filter((o) => o.status === 'pending');

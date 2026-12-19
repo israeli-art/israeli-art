@@ -120,6 +120,7 @@ export default async (req) => {
     await orders().setJSON(orderId, {
       id: orderId, created: new Date().toISOString(), status: 'pending', total,
       customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
+      pickup: !address && physSub > 0 ? (['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר') : '',
       items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`),
     });
   } catch (e) { console.log('blobs save failed', e.message); }

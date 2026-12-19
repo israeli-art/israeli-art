@@ -7,7 +7,10 @@
 //   HFD_TEST_TOKEN (רשות)             - אם מוגדר, משלוחים נפתחים בסביבת הבדיקות של HFD (לקוח 3399). לא להשאיר מוגדר!
 //                                       ולא באמת. למחוק אחרי הבדיקה.
 //   HFD_STAGE_CODE (רשות)             - קוד שלב, אם HFD יבקשו
+//   GMAIL_USER, GMAIL_APP_PASSWORD    - מייל התראה על כל הזמנה (סיסמת אפליקציה של גוגל, סודי)
+//   NOTIFY_TO (רשות)                  - לאן לשלוח את ההתראה (אפשר כמה, מופרדים בפסיק). ברירת מחדל: GMAIL_USER
 import { getStore } from '@netlify/blobs';
+import nodemailer from 'nodemailer';
 
 export const orders = () => getStore({ name: 'orders', consistency: 'strong' });
 
@@ -96,6 +99,40 @@ export async function createShipment(order, payment) {
   return { number: num, rand: d.randNumber || '', test, line: d.deliveryLine, area: d.deliveryArea };
 }
 
+// ---------- מייל התראה לבעלי העסק ----------
+export const notifyEnabled = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+const NOTIFY_SINCE = Date.parse('2026-12-19T18:00:00Z');   // לא לשלוח התראות על הזמנות ישנות
+export const needsNotify = (o) => (o.status === 'paid' || o.status === 'amount-mismatch') && !o.notified && (o.notifyTries || 0) < 5 && Date.parse(o.created) > NOTIFY_SINCE && notifyEnabled();
+export async function notifyOwner(order) {
+  const user = process.env.GMAIL_USER, pass = String(process.env.GMAIL_APP_PASSWORD).replace(/\s/g, '');
+  const to = process.env.NOTIFY_TO || user;
+  const c = order.customer || {}, a = order.address;
+  const ship = order.delivery === 'home'
+    ? `משלוח עד הבית: ${a.street} ${a.house}${a.entrance ? ' כניסה ' + a.entrance : ''}${a.floor ? ' קומה ' + a.floor : ''}${a.apt ? ' דירה ' + a.apt : ''}, ${a.city}${a.note ? ' (' + a.note + ')' : ''}`
+      + (order.shipment ? `\nמשלוח HFD נפתח: ${order.shipment.number}${order.shipment.test ? ' (בדיקה)' : ''}` : `\n⚠️ משלוח HFD עדיין לא נפתח${order.shipError ? ': ' + order.shipError : ''} (המערכת תנסה שוב אוטומטית)`)
+    : order.delivery === 'pickup' ? `איסוף עצמי: ${order.pickup || 'איתמר'} (צריך לתאם עם הלקוח)` : '';
+  const warn = order.status === 'amount-mismatch' ? `⚠️ הסכום ששולם (${order.payment?.amount} ₪) לא תואם להזמנה (${order.total} ₪). לבדוק ב-SUMIT!\n\n` : '';
+  const text = `${warn}הזמנה חדשה באתר: ${order.id}
+סה"כ: ${order.total} ₪
+
+לקוח: ${c.name}
+טלפון: ${c.phone}
+אימייל: ${c.email}
+
+מה הוזמן:
+${(order.items || []).map((i) => '• ' + i).join('\n')}
+
+${ship}
+
+הקבלה נמצאת ב-SUMIT, תחת "מסמכים".`;
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  await t.sendMail({
+    from: `"אומנות ארץ ישראלית · האתר" <${user}>`, to,
+    subject: `${warn ? '⚠️ ' : '🛒 '}הזמנה חדשה ${order.id} · ${order.total} ₪ · ${c.name}`,
+    text, replyTo: c.email || undefined,
+  });
+}
+
 // ---------- תהליך מלא להזמנה אחת ----------
 // מחזיר את ההזמנה המעודכנת. בטוח להריץ כמה פעמים (לא יפתח שני משלוחים).
 export async function processOrder(id, paymentId, knownPayment) {
@@ -108,11 +145,11 @@ export async function processOrder(id, paymentId, knownPayment) {
     if (Math.abs(Number(p.Amount) - order.total) > 0.5) {
       order.status = 'amount-mismatch'; order.payment = { id: p.ID, amount: p.Amount };
       await store.setJSON(id, order); console.log('amount mismatch', id, p.Amount, order.total);
-      return order;
-    }
+    } else {
     order.status = 'paid'; order.paidAt = new Date().toISOString(); order.payment = { id: p.ID, amount: p.Amount, doc: p.DocumentID };
     await store.setJSON(id, order);
     console.log('paid', id);
+    }
   }
   if (order.status === 'paid' && order.delivery === 'home' && !order.shipment) {
     try {
@@ -124,6 +161,11 @@ export async function processOrder(id, paymentId, knownPayment) {
       order.shipTries = (order.shipTries || 0) + 1;
       console.log('hfd error', id, order.shipError);
     }
+    await store.setJSON(id, order);
+  }
+  if (needsNotify(order)) {
+    try { await notifyOwner(order); order.notified = new Date().toISOString(); console.log('notified', id); }
+    catch (e) { order.notifyTries = (order.notifyTries || 0) + 1; console.log('notify error', id, String(e.message || e).slice(0, 200)); }
     await store.setJSON(id, order);
   }
   return order;
