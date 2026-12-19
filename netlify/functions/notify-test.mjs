@@ -3,7 +3,7 @@ import { orders, notifyEnabled } from '../lib/orders.mjs';
 import nodemailer from 'nodemailer';
 
 const page = (msg, status = 200) => new Response(`<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:sans-serif;padding:30px;font-size:18px">${msg}</body>`,
-  { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", 'X-Robots-Tag': 'noindex' } });
 
 export default async () => {
   if (!notifyEnabled()) return page('חסרים GMAIL_USER או GMAIL_APP_PASSWORD ב-Netlify.', 500);

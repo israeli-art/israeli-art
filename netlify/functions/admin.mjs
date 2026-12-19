@@ -1,5 +1,4 @@
 // לוח ניהול פרטי: כניסות לאתר והזמנות. מוגן בסיסמה (ADMIN_PASSWORD ב-Netlify).
-// env refresh: 2026-12-19 21:00
 // https://israeli-art.netlify.app/api/admin
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { orders, labelUrl } from '../lib/orders.mjs';
@@ -20,7 +19,10 @@ function authed(req) {
   return Number(exp) > Date.now() && eq(sig || '', sign(exp));
 }
 const html = (body, status = 200, headers = {}) => new Response(body, {
-  status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY', ...headers },
+  status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    ...headers },
 });
 
 const BASE_CSS = `:root{--ink:#3a2a20;--brown:#7a4429;--muted:#8c7d72;--line:#ece6df;--sand:#f6f1ea;--sale:#a3502b;--ok:#3d7a4a}
