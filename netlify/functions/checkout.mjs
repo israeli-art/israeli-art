@@ -61,7 +61,7 @@ export default async (req) => {
     if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
     if (p.physical) physSub += unit * qty;
     items.push({
-      Item: { Name: (p.name + label + (p.shipNote ? ' · ' + p.shipNote : '')).slice(0, 190), SKU: l.id },
+      Item: { Name: ((p.receiptName || p.name) + label + (p.shipNote ? ' · ' + p.shipNote : '')).slice(0, 190), SKU: l.id },
       Quantity: qty,
       UnitPrice: unit,
       Description: p.workshop ? `${qty} משתתפים` : '',

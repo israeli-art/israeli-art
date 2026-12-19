@@ -8,6 +8,7 @@
   "unit": "ערכה",
   "engrave": 0,
   "shipNote": "זמן האספקה במבצע ההשקה: עד 18 ימי עסקים",
+  "receiptName": "סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית",
   "options": []
  },
  "kit-magnets": {
@@ -19,6 +20,7 @@
   "unit": "ערכה",
   "engrave": 0,
   "shipNote": "",
+  "receiptName": "",
   "options": [
    {
     "label": "10 בולי עץ",
@@ -46,6 +48,7 @@
   "unit": "משתתף",
   "engrave": 0,
   "shipNote": "",
+  "receiptName": "",
   "options": []
  },
  "ws-magnets": {
@@ -57,6 +60,7 @@
   "unit": "משתתף",
   "engrave": 0,
   "shipNote": "",
+  "receiptName": "",
   "options": []
  },
  "ws-hangers": {
@@ -68,6 +72,7 @@
   "unit": "משתתף",
   "engrave": 0,
   "shipNote": "",
+  "receiptName": "",
   "options": []
  }
 }
