@@ -11,6 +11,7 @@
 //   NOTIFY_TO (רשות)                  - לאן לשלוח את ההתראה (אפשר כמה, מופרדים בפסיק). ברירת מחדל: GMAIL_USER
 import { getStore } from '@netlify/blobs';
 import nodemailer from 'nodemailer';
+import { createHmac } from 'node:crypto';
 
 export const orders = () => getStore({ name: 'orders', consistency: 'strong' });
 
@@ -99,11 +100,26 @@ export async function createShipment(order, payment) {
   return { number: num, rand: d.randNumber || '', test, line: d.deliveryLine, area: d.deliveryArea };
 }
 
+// מדבקת משלוח (PDF 10x10) מ-HFD
+export async function getLabel(order) {
+  const test = !!order.shipment?.test;
+  const base = test ? 'https://api-test.hfd.co.il/rest/v2' : 'https://api.hfd.co.il/rest/v2';
+  const token = test ? process.env.HFD_TEST_TOKEN : process.env.HFD_TOKEN;
+  if (!token || !order.shipment?.number) throw new Error('no shipment');
+  const r = await fetch(`${base}/shipments/${order.shipment.number}/label`, { headers: { Authorization: 'Bearer ' + token } });
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!r.ok || buf.subarray(0, 4).toString() !== '%PDF') throw new Error('label ' + r.status + ' ' + buf.subarray(0, 120).toString());
+  return buf;
+}
+// קישור קבוע להדפסת המדבקה (חתום, כך שאי אפשר לנחש קישורים של הזמנות אחרות)
+export const labelSig = (id) => createHmac('sha256', String(process.env.HFD_TOKEN || process.env.SUMIT_API_KEY)).update('label:' + id).digest('hex').slice(0, 24);
+export const labelUrl = (id) => `https://israeli-art.netlify.app/api/label?o=${encodeURIComponent(id)}&s=${labelSig(id)}`;
+
 // ---------- מייל התראה לבעלי העסק ----------
 export const notifyEnabled = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 const NOTIFY_SINCE = Date.parse('2026-12-19T18:00:00Z');   // לא לשלוח התראות על הזמנות ישנות
 export const needsNotify = (o) => (o.status === 'paid' || o.status === 'amount-mismatch') && !o.notified && (o.notifyTries || 0) < 5 && Date.parse(o.created) > NOTIFY_SINCE && notifyEnabled();
-export async function notifyOwner(order) {
+export async function notifyOwner(order, opts = {}) {
   const user = process.env.GMAIL_USER, pass = String(process.env.GMAIL_APP_PASSWORD).replace(/\s/g, '');
   const to = process.env.NOTIFY_TO || user;
   const c = order.customer || {}, a = order.address;
@@ -112,6 +128,13 @@ export async function notifyOwner(order) {
       + (order.shipment ? `\nמשלוח HFD נפתח: ${order.shipment.number}${order.shipment.test ? ' (בדיקה)' : ''}` : `\n⚠️ משלוח HFD עדיין לא נפתח${order.shipError ? ': ' + order.shipError : ''} (המערכת תנסה שוב אוטומטית)`)
     : order.delivery === 'pickup' ? `איסוף עצמי: ${order.pickup || 'איתמר'} (צריך לתאם עם הלקוח)` : '';
   const warn = order.status === 'amount-mismatch' ? `⚠️ הסכום ששולם (${order.payment?.amount} ₪) לא תואם להזמנה (${order.total} ₪). לבדוק ב-SUMIT!\n\n` : '';
+  const attachments = [];
+  let labelLine = '';
+  if (order.shipment) {
+    labelLine = `\n\n🖨️ להדפסת מדבקת המשלוח: ${labelUrl(order.id)}`;
+    try { attachments.push({ filename: `מדבקה-${order.id}.pdf`, content: await getLabel(order), contentType: 'application/pdf' }); labelLine += '\n(המדבקה מצורפת גם כקובץ PDF למייל הזה)'; }
+    catch (e) { console.log('label fetch failed', order.id, String(e.message || e).slice(0, 200)); }
+  }
   const text = `${warn}הזמנה חדשה באתר: ${order.id}
 סה"כ: ${order.total} ₪
 
@@ -124,11 +147,12 @@ ${(order.items || []).map((i) => '• ' + i).join('\n')}
 
 ${ship}
 
-הקבלה נמצאת ב-SUMIT, תחת "מסמכים".`;
+הקבלה נמצאת ב-SUMIT, תחת "מסמכים".${labelLine}`;
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
   await t.sendMail({
+    attachments,
     from: `"אומנות ארץ ישראלית · האתר" <${user}>`, to,
-    subject: `${warn ? '⚠️ ' : '🛒 '}הזמנה חדשה ${order.id} · ${order.total} ₪ · ${c.name}`,
+    subject: opts.subject || `${warn ? '⚠️ ' : '🛒 '}הזמנה חדשה ${order.id} · ${order.total} ₪ · ${c.name}`,
     text, replyTo: c.email || undefined,
   });
 }
@@ -164,8 +188,13 @@ export async function processOrder(id, paymentId, knownPayment) {
     await store.setJSON(id, order);
   }
   if (needsNotify(order)) {
-    try { await notifyOwner(order); order.notified = new Date().toISOString(); console.log('notified', id); }
+    try { await notifyOwner(order); order.notified = new Date().toISOString(); if (order.shipment) order.labelMailed = true; console.log('notified', id); }
     catch (e) { order.notifyTries = (order.notifyTries || 0) + 1; console.log('notify error', id, String(e.message || e).slice(0, 200)); }
+    await store.setJSON(id, order);
+  } else if (order.notified && order.shipment && !order.labelMailed && notifyEnabled()) {
+    // המשלוח נפתח רק בניסיון חוזר: שולחים מייל המשך עם המדבקה
+    try { await notifyOwner(order, { subject: `🖨️ מדבקת משלוח מוכנה · ${order.id} · ${order.customer?.name || ''}` }); order.labelMailed = true; }
+    catch (e) { console.log('label mail error', id, String(e.message || e).slice(0, 200)); order.labelMailed = 'failed'; }
     await store.setJSON(id, order);
   }
   return order;
