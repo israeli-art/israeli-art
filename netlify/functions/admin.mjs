@@ -1,4 +1,5 @@
 // לוח ניהול פרטי: כניסות לאתר והזמנות. מוגן בסיסמה (ADMIN_PASSWORD ב-Netlify).
+// env refresh: 2026-12-19 21:00
 // https://israeli-art.netlify.app/api/admin
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { orders, labelUrl } from '../lib/orders.mjs';
