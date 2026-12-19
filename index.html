@@ -3,6 +3,8 @@
 <head>
 <!-- Google tag (Analytics) · loads only on the live site -->
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+window.ozHit=function(o){try{if(!/(^|\.)israeli-art\.co\.il$/.test(location.hostname))return;navigator.sendBeacon('https://israeli-art.netlify.app/api/hit',new Blob([JSON.stringify(o)],{type:'text/plain'}));}catch(e){}};
+window.ozSrc=function(){try{var q=new URLSearchParams(location.search),u=q.get('utm_source');if(u)return u.toLowerCase();var r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';if(!r||/israeli-art\.co\.il$/.test(r))return 'ישיר';var M=[['google','google'],['facebook','facebook'],['fb.','facebook'],['instagram','instagram'],['whatsapp','whatsapp'],['wa.me','whatsapp'],['bing','bing'],['tiktok','tiktok'],['youtube','youtube']];for(var i=0;i<M.length;i++)if(r.indexOf(M[i][0])>-1)return M[i][1];return r;}catch(e){return ''}};
 if(/(^|\.)israeli-art\.co\.il$/.test(location.hostname)){var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id=G-MKBRZXLEPS';document.head.appendChild(gs);gtag('js',new Date());gtag('config','G-MKBRZXLEPS');}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -906,6 +908,10 @@ function route(){
   const target = v==='shipping' ? 'terms' : v;
   $$('.view').forEach(s=>s.classList.toggle('on', s.id==='v-'+target));
   document.body.dataset.view = target;
+  try{ const PN={home:'בית',shop:'חנות',about:'קצת עלינו',reviews:'חוות דעת',contact:'צור קשר',terms:'תקנון',thanks:'תודה'};
+    let nv=false; try{ nv=!sessionStorage.getItem('oz-v'); sessionStorage.setItem('oz-v','1'); }catch(e){}
+    const q=new URLSearchParams(location.search);
+    ozHit({ev:'view', page:PN[target]||target, newVisit:nv, src:nv?ozSrc():'', camp:nv?(q.get('utm_campaign')||''):'', mobile:innerWidth<760}); }catch(e){}
   $$('nav.main a').forEach(a=>a.classList.toggle('on', a.dataset.v===v));
   closeAll(); window.scrollTo({top:0});
   if(pid && PRODUCTS.some(p=>p.id===pid)) setTimeout(()=>openProduct(pid),80);
@@ -1107,7 +1113,8 @@ function openProduct(id){
 }
 
 /* ---------- cart ---------- */
-function track(ev, params){ try{ gtag('event', ev, Object.assign({currency:'ILS'}, params||{})); }catch(e){} }
+function track(ev, params){ try{ gtag('event', ev, Object.assign({currency:'ILS'}, params||{})); }catch(e){}
+  try{ if(ev==='view_item') ozHit({ev:'product', id:params.items[0].item_id}); else if(ev==='add_to_cart'||ev==='begin_checkout') ozHit({ev}); else if(ev==='generate_lead') ozHit({ev:'whatsapp'}); }catch(e){} }
 function gaItems(lines){ return lines.map(l=>{ const p=byId(l.id); const o=(p.options&&l.opt!=null)?p.options[l.opt]:null; return {item_id:l.id, item_name:p.name, item_variant:o?o.label:undefined, price:o?o.price:p.price, quantity:l.qty}; }); }
 function addToCart(id, qty, engrave=false, opt=null){
   const p = byId(id);

@@ -40,6 +40,9 @@ h2{font-size:24px;font-weight:600;margin:34px 0 16px}
 .more{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 40px}.more a{border:1px solid var(--line);padding:6px 14px;font-size:14px}.more a:hover{border-color:var(--brown)}
 footer{background:var(--sand);padding:24px 0;font-size:14px;text-align:center;color:var(--brown)}
 @media(max-width:720px){h1{font-size:27px}.hero{grid-template-columns:1fr;gap:18px}.hero img{aspect-ratio:16/11;order:-1}.hdr nav a:not(.shop){display:none}.btn.wa{margin:8px 0 0}}</style>
+<script>(function(){try{if(!/(^|\.)israeli-art\.co\.il$/.test(location.hostname))return;var nv=!sessionStorage.getItem('oz-v');sessionStorage.setItem('oz-v','1');var q=new URLSearchParams(location.search),src=q.get('utm_source')||'';if(!src){var r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';src=!r||/israeli-art\.co\.il$/.test(r)?'ישיר':(/google/.test(r)?'google':/facebook|fb\./.test(r)?'facebook':/instagram/.test(r)?'instagram':/whatsapp|wa\.me/.test(r)?'whatsapp':r);}
+var o={ev:'view',page:'סדנאות יצירה',newVisit:nv,src:nv?src.toLowerCase():'',camp:nv?(q.get('utm_campaign')||''):'',mobile:innerWidth<760};navigator.sendBeacon('https://israeli-art.netlify.app/api/hit',new Blob([JSON.stringify(o)],{type:'text/plain'}));
+document.addEventListener('click',function(e){if(e.target.closest('a[href*="wa.me"]'))navigator.sendBeacon('https://israeli-art.netlify.app/api/hit',new Blob(['{"ev":"whatsapp"}'],{type:'text/plain'}));},true);}catch(e){}})();</script>
 </head>
 <body>
 <header><div class="wrap hdr"><a href="/"><img src="/img/logo.png" alt="אומנות ארץ ישראלית"></a>
