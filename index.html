@@ -1267,6 +1267,8 @@ async function payOnline(fd, num){
     const j = await res.json().catch(()=>({}));
     if(!res.ok || !j.url) throw new Error('שרת: '+res.status+' '+(j.error||'')+' '+(j.message||''));
     try{ localStorage.setItem('oz-last-order', num); }catch(e){}
+    // בדפדפן הפנימי של אינסטגרם/פייסבוק/טיקטוק דף תשלום בתוך מסגרת עלול להיחסם: פותחים אותו כדף מלא
+    if(/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent)){ location.href = j.url; return true; }
     $('#payFrame').src = j.url; $('#paybox').classList.add('on');
     return true;
   }catch(e){
