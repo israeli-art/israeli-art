@@ -35,7 +35,7 @@ function loginPage(msg = '') {
 <title>כניסה · לוח ניהול</title>${FONT}<style>${BASE_CSS}
 .box{max-width:360px;margin:12vh auto;background:#fff;border:1px solid var(--line);padding:30px}h1{font-size:22px;margin:0 0 6px}p{color:var(--muted);margin:0 0 18px}
 input{width:100%;padding:12px;border:1px solid var(--line);margin-bottom:12px}button{width:100%;padding:12px;background:var(--ink);color:#fff;border:0;cursor:pointer}.err{color:var(--sale);margin-bottom:10px}</style></head>
-<body><form class="box" method="post"><h1>לוח ניהול</h1><p>אומנות ארץ ישראלית</p>${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+<body><form class="box" method="post" action="/api/admin"><h1>לוח ניהול</h1><p>אומנות ארץ ישראלית</p>${msg ? `<div class="err">${esc(msg)}</div>` : ''}
 <input type="password" name="pw" placeholder="סיסמה" autofocus autocomplete="current-password" required><button>כניסה</button></form></body></html>`, msg ? 401 : 200);
 }
 
@@ -88,6 +88,8 @@ export default async (req) => {
   if (url.searchParams.has('logout')) return new Response(null, { status: 303, headers: { Location: '/api/admin', 'Set-Cookie': `${COOKIE}=; Path=/api/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict` } });
   if (req.method === 'POST' && !authed(req)) return loginAttempt(req);
   if (!authed(req)) return loginPage();
+  // כבר מחוברים ושלחו שוב את טופס הכניסה (למשל מדף ישן ששמור בדפדפן): פשוט מעבירים ללוח
+  if (req.method === 'POST' && req.headers.get('x-admin') !== '1') return new Response(null, { status: 303, headers: { Location: '/api/admin' } });
   if (req.method === 'POST') return action(req);
 
   const days = Math.min(90, Math.max(7, Number(url.searchParams.get('d')) || 30));
