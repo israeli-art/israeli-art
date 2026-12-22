@@ -122,6 +122,7 @@ export default async (req) => {
       customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
       pickup: !address && physSub > 0 ? (['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר') : '',
       items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`),
+      attrib: { src: clean(body.attrib?.src, 40).replace(/[<>"'`]/g, ''), camp: clean(body.attrib?.camp, 60).replace(/[<>"'`]/g, '') },
     });
   } catch (e) { console.log('blobs save failed', e.message); }
   return json(200, { url, orderId }, origin);

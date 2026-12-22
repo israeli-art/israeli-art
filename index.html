@@ -1262,6 +1262,7 @@ async function payOnline(fd, num){
       orderId:num,
       customer:{name:fd.get('name'),phone:fd.get('phone'),email:fd.get('email')},
       items:cart.map(l=>({id:l.id,opt:l.opt,qty:l.qty,engrave:!!l.engrave})),
+      attrib:(()=>{ try{ const a=JSON.parse(localStorage.getItem('oz-attrib')||'null'); if(a && Date.now()-a.t<30*864e5) return {src:a.src,camp:a.camp}; }catch(e){} return {src:'ישיר',camp:''}; })(),
       details:{delivery:fd.get('delivery')||'',pickup:fd.get('delivery')==='pickup'?(fd.get('pickloc')||PICKUPS[0]):'',address:addrOf(fd),wsplace:fd.get('wsplace')||'',wsdate:fd.get('wsdate')||'',wsnote:fd.get('wsnote')||''}
     })});
     const j = await res.json().catch(()=>({}));
@@ -1357,6 +1358,11 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href*="wa.me"
 // קישורי מבצע ההשקה שכבר הופצו (utm_campaign=launch …#shop/kit-lamp) נפתחים בדף הבית
 (function(){ try{ const q=new URLSearchParams(location.search);
   if(q.get('utm_campaign')==='launch' && /^#shop\/kit-lamp/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+}catch(e){} })();
+// זוכרים מאיזה קישור הגיע הגולש (30 יום), כדי לראות בלוח הניהול מאיפה הגיעו ההזמנות
+(function(){ try{ const q=new URLSearchParams(location.search); const src=(window.ozSrc?ozSrc():'')||'ישיר', camp=q.get('utm_campaign')||'';
+  const old=JSON.parse(localStorage.getItem('oz-attrib')||'null');
+  if(src!=='ישיר' || camp || !old || Date.now()-old.t>30*864e5) localStorage.setItem('oz-attrib', JSON.stringify({src, camp, t:Date.now()}));
 }catch(e){} })();
 wireLinks(); renderGrid(); updateBadge(); route();
 </script>
