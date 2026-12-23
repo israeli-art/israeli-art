@@ -75,6 +75,14 @@ async function action(req) {
   if (req.headers.get('x-admin') !== '1') return new Response('bad', { status: 400 });
   const b = await req.json().catch(() => ({}));
   const store = orders();
+  if (b.act === 'testmail') {   // מייל ניסיון לבעלי העסק, עם קבלה אמיתית מ-SUMIT לפי מספר מסמך
+    const me = process.env.GMAIL_USER;
+    const fake = { id: String(b.oid || 'OZTEST').slice(0, 12), payment: { doc: Number(b.doc) || 0 }, customer: { name: 'אלקנה סוקולובר', phone: '0584560012', email: me },
+      delivery: b.delivery === 'home' ? 'home' : 'pickup', pickup: 'אריאל', address: { street: 'המוריה', house: '23', apt: '13', city: 'אריאל' },
+      items: ['סדנה זוגית להכנת 2 גופי תאורה מעץ זית ×1'], kitNames: ['ערכה לסדנה זוגית להכנת 2 גופי תאורה'] };
+    try { const r = await mailCustomer(fake, { force: true }); return Response.json({ ok: true, to: me, withReceipt: r.withReceipt }); }
+    catch (e) { return Response.json({ ok: false, error: String(e.message || e).slice(0, 300) }); }
+  }
   const o = await store.get(String(b.id || '').slice(0, 20), { type: 'json' });
   if (!o) return new Response('nf', { status: 404 });
   if (b.act === 'handled') o.handled = b.v ? new Date().toISOString() : undefined;
