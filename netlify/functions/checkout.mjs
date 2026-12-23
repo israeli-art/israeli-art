@@ -97,6 +97,7 @@ export default async (req) => {
   const payload = {
     Credentials: { CompanyID: companyId, APIKey: apiKey },
     Customer: { Name: name, Phone: phone, EmailAddress: email },
+    SendUpdateByEmailAddress: email,   // שליחת הקבלה ללקוח במייל אחרי התשלום
     Items: items,
     VATIncluded: true,
     Language: 0,
