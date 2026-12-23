@@ -1,4 +1,4 @@
-// redeploy: env vars updated 2026-12-23
+// redeploy: NOTIFY_TO updated 2026-12-24
 // בדיקה: שולח מייל בדיקה לבעלי העסק בלבד (ל-GMAIL_USER / NOTIFY_TO), לכל היותר פעם ב-10 דקות.
 import { orders, notifyEnabled } from '../lib/orders.mjs';
 import nodemailer from 'nodemailer';
