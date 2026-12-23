@@ -1196,8 +1196,8 @@ function renderCart(){
       </div>
       ${hasPhys?`<div class="sec"><h5>משלוח</h5>
         <div class="pay ship">
-          <label><input type="radio" name="delivery" value="pickup" ${delivery==='pickup'?'checked':''}><span>איסוף עצמי באריאל או באיתמר<small>ללא עלות · מוכן לאיסוף תוך עד 14 ימי עסקים · בתיאום מראש</small></span></label>
-          <label><input type="radio" name="delivery" value="home" ${delivery==='home'?'checked':''}><span>משלוח עד הבית<small>${ils(CONFIG.ship.price)} · עד 14 ימי עסקים · חינם מעל ${ils(CONFIG.ship.freeOver)}</small></span></label>
+          <label><input type="radio" name="delivery" value="pickup" ${delivery==='pickup'?'checked':''}><span>איסוף עצמי באריאל או באיתמר<small>הנחה של ${ils(CONFIG.ship.price)} (בהזמנות עד ${ils(CONFIG.ship.freeOver)}) · מוכן לאיסוף תוך עד 14 ימי עסקים · בתיאום מראש</small></span></label>
+          <label><input type="radio" name="delivery" value="home" ${delivery==='home'?'checked':''}><span>משלוח עד הבית<small>מחיר מלא, כולל משלוח · עד 14 ימי עסקים</small></span></label>
         </div>
         ${lines.some(l=>l.p.shipNote)?`<div class="must" style="margin:10px 0 0">${lines.find(l=>l.p.shipNote).p.shipNote} (ערכת גופי התאורה).</div>`:''}
         <div id="pickBox" class="pay" style="${delivery==='pickup'?'':'display:none'};margin-top:10px"><label style="all:unset;display:block;font-size:13px;color:var(--muted);margin-bottom:6px">בחרו נקודת איסוף:</label>${PICKUPS.map((x,i)=>`<label><input type="radio" name="pickloc" value="${x}" ${i===0?'checked':''}><span>${x}</span></label>`).join('')}</div>

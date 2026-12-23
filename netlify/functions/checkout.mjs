@@ -44,7 +44,7 @@ export default async (req) => {
 
   const lines = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
   const items = [];
-  let physSub = 0, freeShip = false;
+  let physSub = 0, freeShip = false, firstPhys = -1;
   for (const l of lines) {
     const p = catalog[l.id];
     if (!p) return json(400, { error: 'item', id: l.id }, origin);
@@ -59,7 +59,7 @@ export default async (req) => {
       if (o.freeShip) freeShip = true;
     }
     if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
-    if (p.physical) physSub += unit * qty;
+    if (p.physical) { physSub += unit * qty; if (firstPhys < 0) firstPhys = items.length; }
     items.push({
       Item: { Name: (p.receiptName ? p.receiptName : p.name + label + (p.shipNote ? ' · ' + p.shipNote : '')).slice(0, 190), SKU: l.id },   // receiptName = הנוסח המדויק בקבלה
       Quantity: qty,
@@ -78,7 +78,13 @@ export default async (req) => {
     if (!city || !street || !house) return json(400, { error: 'address', message: 'חסרה כתובת למשלוח' }, origin);
     address = { city, street, house, entrance: clean(a.entrance, 5), floor: clean(a.floor, 5), apt: clean(a.apt, 8), note: clean(a.note, 120) };
     addr = `${street} ${house}${a.entrance ? ' כניסה ' + clean(a.entrance, 5) : ''}${a.floor ? ' קומה ' + clean(a.floor, 5) : ''}${a.apt ? ' דירה ' + clean(a.apt, 8) : ''}, ${city}${a.note ? ' (' + clean(a.note, 120) + ')' : ''}`;
-    if (physSub < SHIP_FREE_OVER && !freeShip) items.push({ Item: { Name: 'משלוח עד הבית', SKU: 'shipping' }, Quantity: 1, UnitPrice: SHIP_PRICE, Description: '' });
+    // מחיר מלא של סדנה ביתית כולל משלוח; באיסוף עצמי יש הנחה של 29 ₪. לכן במשלוח עד הבית
+    // 29 ה-₪ הם חלק ממחיר הסדנה (יחידה אחת), ולא שורה נפרדת בקבלה.
+    if (physSub < SHIP_FREE_OVER && !freeShip && firstPhys >= 0) {
+      const it = items[firstPhys];
+      if (it.Quantity > 1) { it.Quantity -= 1; items.splice(firstPhys, 0, { ...it, Quantity: 1, UnitPrice: it.UnitPrice + SHIP_PRICE }); }
+      else it.UnitPrice += SHIP_PRICE;
+    }
   }
   const desc = [
     `הזמנה מהאתר ${orderId}`,
