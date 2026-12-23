@@ -44,6 +44,7 @@ export default async (req) => {
 
   const lines = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
   const items = [];
+  const kitNames = [];
   let physSub = 0, freeShip = false, firstPhys = -1;
   for (const l of lines) {
     const p = catalog[l.id];
@@ -59,6 +60,7 @@ export default async (req) => {
       if (o.freeShip) freeShip = true;
     }
     if (l.engrave && p.engrave) { unit += p.engrave; label += ' · כולל חריטה אישית'; }
+    kitNames.push(p.name + label + (qty > 1 ? ` ×${qty}` : ''));
     if (p.physical) { physSub += unit * qty; if (firstPhys < 0) firstPhys = items.length; }
     items.push({
       Item: { Name: (p.receiptName ? p.receiptName : p.name + label + (p.shipNote ? ' · ' + p.shipNote : '')).slice(0, 190), SKU: l.id },   // receiptName = הנוסח המדויק בקבלה
@@ -127,7 +129,7 @@ export default async (req) => {
       id: orderId, created: new Date().toISOString(), status: 'pending', total,
       customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
       pickup: !address && physSub > 0 ? (['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר') : '',
-      items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`),
+      items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`), kitNames,
       attrib: { src: clean(body.attrib?.src, 40).replace(/[<>"'`]/g, ''), camp: clean(body.attrib?.camp, 60).replace(/[<>"'`]/g, '') },
     });
   } catch (e) { console.log('blobs save failed', e.message); }

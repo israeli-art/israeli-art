@@ -126,7 +126,7 @@ export async function notifyOwner(order, opts = {}) {
   const ship = order.delivery === 'home'
     ? `משלוח עד הבית: ${a.street} ${a.house}${a.entrance ? ' כניסה ' + a.entrance : ''}${a.floor ? ' קומה ' + a.floor : ''}${a.apt ? ' דירה ' + a.apt : ''}, ${a.city}${a.note ? ' (' + a.note + ')' : ''}`
       + (order.shipment ? `\nמשלוח HFD נפתח: ${order.shipment.number}${order.shipment.test ? ' (בדיקה)' : ''}` : `\n⚠️ משלוח HFD עדיין לא נפתח${order.shipError ? ': ' + order.shipError : ''} (המערכת תנסה שוב אוטומטית)`)
-    : order.delivery === 'pickup' ? `איסוף עצמי: ${order.pickup || 'איתמר'} (צריך לתאם עם הלקוח)` : '';
+    : order.delivery === 'pickup' ? `איסוף עצמי: ${PICKUP_ADDR[order.pickup] || order.pickup || 'איתמר'} (הלקוח קיבל קישור לוואטסאפ של טליה לתיאום)` : '';
   const warn = order.status === 'amount-mismatch' ? `⚠️ הסכום ששולם (${order.payment?.amount} ₪) לא תואם להזמנה (${order.total} ₪). לבדוק ב-SUMIT!\n\n` : '';
   const attachments = [];
   let labelLine = '';
@@ -160,6 +160,8 @@ ${ship}
 // ---------- מייל ללקוח: אישור הזמנה + הקבלה מ-SUMIT ----------
 const CUSTOMER_SINCE = Date.parse('2026-12-23T21:30:00Z');   // שליחה אוטומטית רק להזמנות מעכשיו. הזמנות ישנות: כפתור בלוח הניהול
 const BIZ_WA = '972584560012', BIZ_PHONE = '058-456-0012';
+const TALYA_WA = '972584560012';
+export const PICKUP_ADDR = { 'אריאל': 'אריאל, המוריה 23 דירה 13', 'איתמר': 'איתמר 178' };
 export const needsCustomerMail = (o) => o.status === 'paid' && !o.customerMailed && (o.customerTries || 0) < 4
   && Date.parse(o.created) > CUSTOMER_SINCE && !!o.customer?.email && notifyEnabled();
 
@@ -190,29 +192,29 @@ export async function mailCustomer(order, { force = false } = {}) {
   for (const s of order.items || []) { const m = String(s).match(/^(.*) ×(\d+)$/); const n = m ? m[1] : s; agg[n] = (agg[n] || 0) + (m ? +m[2] : 1); }
   const lines = Object.entries(agg).map(([n, q]) => q > 1 ? `${n} (×${q})` : n);
   const lamp = lines.some((l) => l.includes('גופי תאורה'));
-  const first = String(c.name || '').trim().split(/\s+/)[0] || '';
+  const kits = (order.kitNames && order.kitNames.length ? order.kitNames : lines).join(', ');
 
-  let ship = [];
+  let ship = [], waPick = '';
   if (order.delivery === 'home') {
     const addr = `${a.street} ${a.house}${a.entrance ? ' כניסה ' + a.entrance : ''}${a.floor ? ' קומה ' + a.floor : ''}${a.apt ? ' דירה ' + a.apt : ''}, ${a.city}`;
     ship = [
       `📦 משלוח עד הבית, לכתובת: ${addr}`,
-      lamp ? 'זמן אספקה: עד 18 ימי עסקים (מבצע ההשקה של ערכת גופי התאורה).' : 'זמן אספקה: עד 14 ימי עסקים.',
+      lamp ? 'זמן אספקה: עד 18 ימי עסקים במבצע ההשקה של ערכת גופי התאורה (מחוץ למבצע: עד 14 ימי עסקים).' : 'זמן אספקה: עד 14 ימי עסקים.',
       'המשלוח יוצא עם חברת השליחויות HFD. בדרך כלל השליחים שולחים הודעה לפני ההגעה.',
       'אם הכתובת לא נכונה או שצריך לשנות משהו, כתבו לנו בהקדם.',
     ];
   } else if (order.delivery === 'pickup') {
+    const place = order.pickup || 'איתמר';
     ship = [
-      `📍 איסוף עצמי ב${order.pickup || 'איתמר'}`,
-      'ההזמנה תהיה מוכנה לאיסוף תוך עד 14 ימי עסקים.',
-      'ניצור איתכם קשר כדי לתאם מועד איסוף.',
+      `📍 בחרתם איסוף עצמי מ${PICKUP_ADDR[place] || place}`,
+      'לתיאום איסוף החבילה שלחו הודעת וואטסאפ לטליה:',
     ];
+    const msg = `היי טליה, רכשתי באתר ${kits}.\nמספר הזמנה: ${order.id}\nעל שם: ${c.name || ''}\nטלפון: ${c.phone || ''}\nבחרתי איסוף עצמי מ${place}, אשמח לתאם איתך מתי אפשר לאסוף 🙂`;
+    waPick = `https://wa.me/${TALYA_WA}?text=${encodeURIComponent(msg)}`;
   }
   const receiptLine = pdf ? '🧾 הקבלה מצורפת למייל הזה כקובץ PDF.' : '🧾 הקבלה תישלח אליכם בנפרד. אם לא הגיעה, כתבו לנו ונשלח שוב.';
 
-  const text = `שלום ${first},
-
-תודה רבה על ההזמנה! 🌿
+  const text = `כיף שבחרתם לעצור רגע וליצור. 🌿
 ההזמנה התקבלה והתשלום אושר.
 
 מספר הזמנה: ${order.id}
@@ -220,7 +222,7 @@ export async function mailCustomer(order, { force = false } = {}) {
 מה הזמנתם:
 ${lines.map((l) => '• ' + l).join('\n')}
 
-${ship.join('\n')}
+${ship.join('\n')}${waPick ? '\n' + waPick : ''}
 
 ${receiptLine}
 
@@ -231,23 +233,25 @@ ${receiptLine}
 אומנות ארץ ישראלית
 https://israeli-art.co.il`;
 
+  const btn = (href, label, bg) => `<a href="${escH(href)}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold">${label}</a>`;
   const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3b2a1e;max-width:560px;margin:auto">
-<div style="background:#5a3e2b;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:22px;font-weight:bold">תודה רבה על ההזמנה! 🌿</div><div style="opacity:.85">אומנות ארץ ישראלית</div></div>
+<div style="background:#5a3e2b;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:22px;font-weight:bold">כיף שבחרתם לעצור רגע וליצור 🌿</div><div style="opacity:.85">אומנות ארץ ישראלית</div></div>
 <div style="border:1px solid #e6dccf;border-top:0;padding:20px 22px;border-radius:0 0 12px 12px;background:#fffdf9">
-<p>שלום ${escH(first)},<br>ההזמנה התקבלה והתשלום אושר.</p>
+<p>ההזמנה התקבלה והתשלום אושר.</p>
 <p style="background:#f4ede3;padding:10px 14px;border-radius:8px"><b>מספר הזמנה:</b> ${escH(order.id)}</p>
 <p><b>מה הזמנתם:</b></p><ul style="margin-top:0">${lines.map((l) => `<li>${escH(l)}</li>`).join('')}</ul>
 ${ship.length ? `<p>${ship.map((l, i) => i ? escH(l) : `<b>${escH(l)}</b>`).join('<br>')}</p>` : ''}
+${waPick ? `<p>${btn(waPick, 'לתיאום האיסוף עם טליה בוואטסאפ', '#25d366')}</p>` : ''}
 <p>${escH(receiptLine)}</p>
 <p>לכל שאלה אפשר להשיב למייל הזה, או לכתוב לנו בוואטסאפ:</p>
-<p><a href="https://wa.me/${BIZ_WA}" style="display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold">כתבו לנו בוואטסאפ</a> &nbsp;${BIZ_PHONE}</p>
+<p>${btn('https://wa.me/' + BIZ_WA, 'כתבו לנו בוואטסאפ', '#5a3e2b')} &nbsp;${BIZ_PHONE}</p>
 <p style="margin-top:22px">שמחים שבחרתם בנו,<br>אלקנה וטליה<br><a href="https://israeli-art.co.il" style="color:#5a3e2b">אומנות ארץ ישראלית</a></p>
 </div></div>`;
 
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
   await t.sendMail({
     from: `"אומנות ארץ ישראלית" <${user}>`, to: c.email, replyTo: user,
-    subject: `תודה על ההזמנה! · הזמנה ${order.id} · אומנות ארץ ישראלית`,
+    subject: 'כיף שבחרתם להאט - אומנות ארץ ישראלית',
     text, html,
     attachments: pdf ? [{ filename: `קבלה-${order.id}.pdf`, content: pdf, contentType: 'application/pdf' }] : [],
   });

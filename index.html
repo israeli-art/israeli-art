@@ -817,6 +817,7 @@ const CONFIG = {
   checkoutUrl: location.hostname.endsWith('netlify.app') ? '/api/checkout' : 'https://israeli-art.netlify.app/api/checkout',   // כתובת שרת התשלום (Netlify). ריק = הזמנה בוואטסאפ כמו קודם
 };
 const PICKUPS = ['אריאל','איתמר'];
+const PICKUP_ADDR = {'אריאל':'המוריה 23, דירה 13','איתמר':'איתמר 178'};
 let delivery = 'pickup';   // 'pickup' | 'home'
 
 /* ---------- illustrations (placeholders until real photos) ---------- */
@@ -1200,7 +1201,7 @@ function renderCart(){
           <label><input type="radio" name="delivery" value="home" ${delivery==='home'?'checked':''}><span>משלוח עד הבית<small>${ils(CONFIG.ship.price)} · עד 14 ימי עסקים · חינם מעל ${ils(CONFIG.ship.freeOver)}</small></span></label>
         </div>
         ${lines.some(l=>l.p.shipNote)?`<div class="must" style="margin:10px 0 0">${lines.find(l=>l.p.shipNote).p.shipNote} (ערכת גופי התאורה).</div>`:''}
-        <div id="pickBox" class="pay" style="${delivery==='pickup'?'':'display:none'};margin-top:10px"><label style="all:unset;display:block;font-size:13px;color:var(--muted);margin-bottom:6px">בחרו נקודת איסוף:</label>${PICKUPS.map((x,i)=>`<label><input type="radio" name="pickloc" value="${x}" ${i===0?'checked':''}><span>${x}</span></label>`).join('')}</div>
+        <div id="pickBox" class="pay" style="${delivery==='pickup'?'':'display:none'};margin-top:10px"><label style="all:unset;display:block;font-size:13px;color:var(--muted);margin-bottom:6px">בחרו נקודת איסוף:</label>${PICKUPS.map((x,i)=>`<label><input type="radio" name="pickloc" value="${x}" ${i===0?'checked':''}><span>${x}<small>${PICKUP_ADDR[x]}</small></span></label>`).join('')}</div>
         <div id="addrBox" style="${delivery==='home'?'':'display:none'};margin-top:10px">
           <div class="row"><label>עיר / יישוב</label><input name="city" autocomplete="address-level2"></div>
           <div class="row" style="display:flex;gap:8px"><div style="flex:3"><label>רחוב</label><input name="street" autocomplete="address-line1"></div><div style="flex:1"><label>מספר</label><input name="house" inputmode="numeric"></div></div>
