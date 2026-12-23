@@ -1,7 +1,7 @@
 // לוח ניהול פרטי: כניסות לאתר והזמנות. מוגן בסיסמה (ADMIN_PASSWORD ב-Netlify).
 // https://israeli-art.netlify.app/api/admin
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { orders, labelUrl, mailCustomer } from '../lib/orders.mjs';
+import { orders, labelUrl, mailCustomer, notifyOwner } from '../lib/orders.mjs';
 import { stats, readDays } from '../lib/stats.mjs';
 import catalog from './catalog.json' with { type: 'json' };
 
@@ -75,6 +75,12 @@ async function action(req) {
   if (req.headers.get('x-admin') !== '1') return new Response('bad', { status: 400 });
   const b = await req.json().catch(() => ({}));
   const store = orders();
+  if (b.act === 'testowner') {   // התראת הזמנה לדוגמה לבעלי העסק (NOTIFY_TO)
+    const fake = { id: 'OZDEMO01', status: 'paid', total: 329, customer: { name: 'לקוח לדוגמה', phone: '050-0000000', email: 'demo@example.com' },
+      delivery: 'pickup', pickup: 'אריאל', items: ['סדנה זוגית להכנת 2 גופי תאורה מעץ זית ×1'] };
+    try { await notifyOwner(fake, { subject: '🧪 דוגמה: הזמנה חדשה OZDEMO01 · 329 ₪ · לקוח לדוגמה' }); return Response.json({ ok: true, to: process.env.NOTIFY_TO || process.env.GMAIL_USER }); }
+    catch (e) { return Response.json({ ok: false, error: String(e.message || e).slice(0, 300) }); }
+  }
   if (b.act === 'testmail') {   // מייל ניסיון לבעלי העסק, עם קבלה אמיתית מ-SUMIT לפי מספר מסמך
     const me = process.env.GMAIL_USER;
     const fake = { id: String(b.oid || 'OZTEST').slice(0, 12), payment: { doc: Number(b.doc) || 0 }, customer: { name: 'אלקנה סוקולובר', phone: '0584560012', email: me },
