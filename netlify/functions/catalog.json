@@ -1,78 +1,78 @@
 {
- "kit-lamp": {
-  "name": "ערכת פרימיום · סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית",
-  "price": 329,
-  "min": 1,
-  "workshop": false,
-  "physical": true,
-  "unit": "ערכה",
-  "engrave": 0,
-  "shipNote": "זמן האספקה במבצע ההשקה: עד 18 ימי עסקים",
-  "receiptName": "סדנה זוגית להכנת 2 גופי תאורה מעץ זית",
-  "options": []
- },
- "kit-magnets": {
-  "name": "ערכה לסדנת ציור על בולי עץ",
-  "price": 259,
-  "min": 1,
-  "workshop": false,
-  "physical": true,
-  "unit": "ערכה",
-  "engrave": 0,
-  "shipNote": "",
-  "receiptName": "",
-  "options": [
-   {
-    "label": "10 בולי עץ",
-    "price": 259,
-    "freeShip": false
-   },
-   {
-    "label": "15 בולי עץ",
+  "kit-lamp": {
+    "name": "ערכת פרימיום · סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית",
     "price": 329,
-    "freeShip": false
-   },
-   {
-    "label": "30 בולי עץ",
-    "price": 447,
-    "freeShip": false
-   }
-  ]
- },
- "ws-lighting": {
-  "name": "סדנת גופי תאורה מעץ זית",
-  "price": 170,
-  "min": 18,
-  "workshop": true,
-  "physical": false,
-  "unit": "משתתף",
-  "engrave": 0,
-  "shipNote": "",
-  "receiptName": "",
-  "options": []
- },
- "ws-magnets": {
-  "name": "סדנת ציור על בולי עץ",
-  "price": 25,
-  "min": 150,
-  "workshop": true,
-  "physical": false,
-  "unit": "משתתף",
-  "engrave": 0,
-  "shipNote": "",
-  "receiptName": "",
-  "options": []
- },
- "ws-hangers": {
-  "name": "סדנת מתלים מפרוסות עץ זית",
-  "price": 140,
-  "min": 22,
-  "workshop": true,
-  "physical": false,
-  "unit": "משתתף",
-  "engrave": 0,
-  "shipNote": "",
-  "receiptName": "",
-  "options": []
- }
+    "min": 1,
+    "workshop": false,
+    "physical": true,
+    "unit": "ערכה",
+    "engrave": 0,
+    "shipNote": "זמן האספקה במבצע ההשקה: עד 18 ימי עסקים",
+    "receiptName": "סדנה זוגית להכנת 2 גופי תאורה מעץ זית",
+    "options": []
+  },
+  "kit-magnets": {
+    "name": "ערכה לסדנת ציור על בולי עץ",
+    "price": 259,
+    "min": 1,
+    "workshop": false,
+    "physical": true,
+    "unit": "ערכה",
+    "engrave": 0,
+    "shipNote": "",
+    "receiptName": "סדנה ביתית לציור על בולי עץ",
+    "options": [
+      {
+        "label": "10 בולי עץ",
+        "price": 259,
+        "freeShip": false
+      },
+      {
+        "label": "15 בולי עץ",
+        "price": 329,
+        "freeShip": false
+      },
+      {
+        "label": "30 בולי עץ",
+        "price": 447,
+        "freeShip": false
+      }
+    ]
+  },
+  "ws-lighting": {
+    "name": "סדנת גופי תאורה מעץ זית",
+    "price": 170,
+    "min": 18,
+    "workshop": true,
+    "physical": false,
+    "unit": "משתתף",
+    "engrave": 0,
+    "shipNote": "",
+    "receiptName": "",
+    "options": []
+  },
+  "ws-magnets": {
+    "name": "סדנת ציור על בולי עץ",
+    "price": 25,
+    "min": 150,
+    "workshop": true,
+    "physical": false,
+    "unit": "משתתף",
+    "engrave": 0,
+    "shipNote": "",
+    "receiptName": "",
+    "options": []
+  },
+  "ws-hangers": {
+    "name": "סדנת מתלים מפרוסות עץ זית",
+    "price": 140,
+    "min": 22,
+    "workshop": true,
+    "physical": false,
+    "unit": "משתתף",
+    "engrave": 0,
+    "shipNote": "",
+    "receiptName": "",
+    "options": []
+  }
 }
