@@ -1,7 +1,7 @@
 // לוח ניהול פרטי: כניסות לאתר והזמנות. מוגן בסיסמה (ADMIN_PASSWORD ב-Netlify).
 // https://israeli-art.netlify.app/api/admin
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { orders, labelUrl } from '../lib/orders.mjs';
+import { orders, labelUrl, mailCustomer } from '../lib/orders.mjs';
 import { stats, readDays } from '../lib/stats.mjs';
 import catalog from './catalog.json' with { type: 'json' };
 
@@ -79,6 +79,13 @@ async function action(req) {
   if (!o) return new Response('nf', { status: 404 });
   if (b.act === 'handled') o.handled = b.v ? new Date().toISOString() : undefined;
   if (b.act === 'note') o.adminNote = String(b.v || '').slice(0, 300);
+  if (b.act === 'mail') {
+    if (o.status !== 'paid' && o.status !== 'amount-mismatch') return Response.json({ ok: false, error: 'ההזמנה לא שולמה' });
+    try { const r = await mailCustomer(o, { force: true }); o.customerMailed = new Date().toISOString(); o.customerReceipt = r.withReceipt; o.customerError = undefined; }
+    catch (e) { o.customerError = String(e.message || e).slice(0, 200); await store.setJSON(o.id, o); return Response.json({ ok: false, error: o.customerError }); }
+    await store.setJSON(o.id, o);
+    return Response.json({ ok: true, withReceipt: o.customerReceipt, at: o.customerMailed });
+  }
   await store.setJSON(o.id, o);
   return Response.json({ ok: true });
 }
@@ -99,6 +106,7 @@ export default async (req) => {
     id: o.id, created: o.created, status: o.status, total: o.total, customer: o.customer, items: o.items,
     delivery: o.delivery, pickup: o.pickup, address: o.address, shipment: o.shipment?.number || null, shipError: o.shipError || '',
     label: o.shipment ? labelUrl(o.id) : '', attrib: o.attrib || null, handled: o.handled || null, note: o.adminNote || '', payment: o.payment?.id || null,
+    mailed: o.customerMailed || null, mailRcpt: !!o.customerReceipt, mailErr: o.customerError || '',
   }));
   const data = JSON.stringify({ days, st, orders: view, names }).replace(/</g, '\\u003c');
   return html(dashboard(data, days));
@@ -195,9 +203,12 @@ function render(){
  const q=$('#q').value.trim();
  const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&o.status!=='pending')||(F==='pending'&&o.status==='pending')||(F==='todo'&&o.status==='paid'&&!o.handled)||(F==='done'&&o.handled))
   .filter(o=>!q||JSON.stringify(o).includes(q));
- $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span></td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
+ $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span>'+(o.status==='pending'?'':'<br><span class="small">'+(o.mailed?'✉️ אישור נשלח '+fmt(o.mailed)+(o.mailRcpt?' (עם קבלה)':' (בלי קבלה)'):'✉️ לא נשלח אישור')+'</span> <button class="btn" style="padding:2px 8px;font-size:12px" data-m="'+o.id+'">'+(o.mailed?'שלח שוב':'שלח אישור ללקוח')+'</button>')+'</td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
  document.querySelectorAll('[data-h]').forEach(c=>c.onchange=async()=>{const o=D.orders.find(x=>x.id===c.dataset.h);o.handled=c.checked?new Date().toISOString():null;render();
   await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({id:o.id,act:'handled',v:c.checked})});});
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const o=D.orders.find(x=>x.id===b.dataset.m);if(!confirm('לשלוח ל-'+(o.customer?.email||'')+' מייל אישור הזמנה עם הקבלה?'))return;b.disabled=true;b.textContent='שולח…';
+  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({id:o.id,act:'mail'})}).then(r=>r.json()).catch(()=>({ok:false,error:'אין חיבור'}));
+  if(r.ok){o.mailed=r.at;o.mailRcpt=r.withReceipt;render();alert(r.withReceipt?'נשלח, כולל הקבלה ✔':'נשלח, אבל בלי הקבלה (SUMIT לא החזיר אותה). כדאי לשלוח את הקבלה מ-SUMIT.');}else{b.disabled=false;b.textContent='שלח אישור ללקוח';alert('השליחה נכשלה: '+(r.error||''));}});
 }
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));F=c.dataset.f;render();});
 $('#q').oninput=render; render();

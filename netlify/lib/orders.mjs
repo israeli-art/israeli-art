@@ -157,6 +157,103 @@ ${ship}
   });
 }
 
+// ---------- מייל ללקוח: אישור הזמנה + הקבלה מ-SUMIT ----------
+const CUSTOMER_SINCE = Date.parse('2026-12-23T21:30:00Z');   // שליחה אוטומטית רק להזמנות מעכשיו. הזמנות ישנות: כפתור בלוח הניהול
+const BIZ_WA = '972584560012', BIZ_PHONE = '058-456-0012';
+export const needsCustomerMail = (o) => o.status === 'paid' && !o.customerMailed && (o.customerTries || 0) < 4
+  && Date.parse(o.created) > CUSTOMER_SINCE && !!o.customer?.email && notifyEnabled();
+
+// הקבלה כ-PDF מ-SUMIT לפי מספר המסמך שנוצר בתשלום
+export async function getReceiptPdf(order) {
+  const doc = order.payment?.doc;
+  if (!doc) throw new Error('no document id');
+  const r = await fetch('https://api.sumit.co.il/accounting/documents/getpdf/', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ Credentials: { CompanyID: Number(process.env.SUMIT_COMPANY_ID), APIKey: process.env.SUMIT_API_KEY }, DocumentID: Number(doc), Original: false }),
+  });
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!r.ok || buf.subarray(0, 4).toString() !== '%PDF') throw new Error('getpdf ' + r.status + ' ' + buf.subarray(0, 200).toString().replace(/\s+/g, ' '));
+  return buf;
+}
+
+const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// force: לשלוח גם בלי קבלה מצורפת (אחרי כמה ניסיונות, או מלוח הניהול)
+export async function mailCustomer(order, { force = false } = {}) {
+  const user = process.env.GMAIL_USER, pass = String(process.env.GMAIL_APP_PASSWORD).replace(/\s/g, '');
+  const c = order.customer || {}, a = order.address;
+  let pdf = null;
+  try { pdf = await getReceiptPdf(order); } catch (e) { console.log('receipt pdf failed', order.id, String(e.message || e).slice(0, 200)); if (!force) throw e; }
+
+  // מה הוזמן (מאחד שורות זהות, בלי מחירים: המחירים מופיעים בקבלה)
+  const agg = {};
+  for (const s of order.items || []) { const m = String(s).match(/^(.*) ×(\d+)$/); const n = m ? m[1] : s; agg[n] = (agg[n] || 0) + (m ? +m[2] : 1); }
+  const lines = Object.entries(agg).map(([n, q]) => q > 1 ? `${n} (×${q})` : n);
+  const lamp = lines.some((l) => l.includes('גופי תאורה'));
+  const first = String(c.name || '').trim().split(/\s+/)[0] || '';
+
+  let ship = [];
+  if (order.delivery === 'home') {
+    const addr = `${a.street} ${a.house}${a.entrance ? ' כניסה ' + a.entrance : ''}${a.floor ? ' קומה ' + a.floor : ''}${a.apt ? ' דירה ' + a.apt : ''}, ${a.city}`;
+    ship = [
+      `📦 משלוח עד הבית, לכתובת: ${addr}`,
+      lamp ? 'זמן אספקה: עד 18 ימי עסקים (מבצע ההשקה של ערכת גופי התאורה).' : 'זמן אספקה: עד 14 ימי עסקים.',
+      'המשלוח יוצא עם חברת השליחויות HFD. בדרך כלל השליחים שולחים הודעה לפני ההגעה.',
+      'אם הכתובת לא נכונה או שצריך לשנות משהו, כתבו לנו בהקדם.',
+    ];
+  } else if (order.delivery === 'pickup') {
+    ship = [
+      `📍 איסוף עצמי ב${order.pickup || 'איתמר'}`,
+      'ההזמנה תהיה מוכנה לאיסוף תוך עד 14 ימי עסקים.',
+      'ניצור איתכם קשר כדי לתאם מועד איסוף.',
+    ];
+  }
+  const receiptLine = pdf ? '🧾 הקבלה מצורפת למייל הזה כקובץ PDF.' : '🧾 הקבלה תישלח אליכם בנפרד. אם לא הגיעה, כתבו לנו ונשלח שוב.';
+
+  const text = `שלום ${first},
+
+תודה רבה על ההזמנה! 🌿
+ההזמנה התקבלה והתשלום אושר.
+
+מספר הזמנה: ${order.id}
+
+מה הזמנתם:
+${lines.map((l) => '• ' + l).join('\n')}
+
+${ship.join('\n')}
+
+${receiptLine}
+
+לכל שאלה אפשר להשיב למייל הזה, או לכתוב לנו בוואטסאפ: https://wa.me/${BIZ_WA} (${BIZ_PHONE})
+
+שמחים שבחרתם בנו,
+אלקנה וטליה
+אומנות ארץ ישראלית
+https://israeli-art.co.il`;
+
+  const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3b2a1e;max-width:560px;margin:auto">
+<div style="background:#5a3e2b;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:22px;font-weight:bold">תודה רבה על ההזמנה! 🌿</div><div style="opacity:.85">אומנות ארץ ישראלית</div></div>
+<div style="border:1px solid #e6dccf;border-top:0;padding:20px 22px;border-radius:0 0 12px 12px;background:#fffdf9">
+<p>שלום ${escH(first)},<br>ההזמנה התקבלה והתשלום אושר.</p>
+<p style="background:#f4ede3;padding:10px 14px;border-radius:8px"><b>מספר הזמנה:</b> ${escH(order.id)}</p>
+<p><b>מה הזמנתם:</b></p><ul style="margin-top:0">${lines.map((l) => `<li>${escH(l)}</li>`).join('')}</ul>
+${ship.length ? `<p>${ship.map((l, i) => i ? escH(l) : `<b>${escH(l)}</b>`).join('<br>')}</p>` : ''}
+<p>${escH(receiptLine)}</p>
+<p>לכל שאלה אפשר להשיב למייל הזה, או לכתוב לנו בוואטסאפ:</p>
+<p><a href="https://wa.me/${BIZ_WA}" style="display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold">כתבו לנו בוואטסאפ</a> &nbsp;${BIZ_PHONE}</p>
+<p style="margin-top:22px">שמחים שבחרתם בנו,<br>אלקנה וטליה<br><a href="https://israeli-art.co.il" style="color:#5a3e2b">אומנות ארץ ישראלית</a></p>
+</div></div>`;
+
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  await t.sendMail({
+    from: `"אומנות ארץ ישראלית" <${user}>`, to: c.email, replyTo: user,
+    subject: `תודה על ההזמנה! · הזמנה ${order.id} · אומנות ארץ ישראלית`,
+    text, html,
+    attachments: pdf ? [{ filename: `קבלה-${order.id}.pdf`, content: pdf, contentType: 'application/pdf' }] : [],
+  });
+  return { withReceipt: !!pdf };
+}
+
 // ---------- תהליך מלא להזמנה אחת ----------
 // מחזיר את ההזמנה המעודכנת. בטוח להריץ כמה פעמים (לא יפתח שני משלוחים).
 export async function processOrder(id, paymentId, knownPayment) {
@@ -195,6 +292,12 @@ export async function processOrder(id, paymentId, knownPayment) {
     // המשלוח נפתח רק בניסיון חוזר: שולחים מייל המשך עם המדבקה
     try { await notifyOwner(order, { subject: `🖨️ מדבקת משלוח מוכנה · ${order.id} · ${order.customer?.name || ''}` }); order.labelMailed = true; }
     catch (e) { console.log('label mail error', id, String(e.message || e).slice(0, 200)); order.labelMailed = 'failed'; }
+    await store.setJSON(id, order);
+  }
+  if (needsCustomerMail(order)) {
+    // מנסים עד 3 פעמים עם הקבלה מצורפת; בפעם הרביעית שולחים בלי קבלה (כדי שהלקוח יקבל לפחות אישור)
+    try { const r = await mailCustomer(order, { force: (order.customerTries || 0) >= 3 }); order.customerMailed = new Date().toISOString(); order.customerReceipt = r.withReceipt; console.log('customer mailed', id, r.withReceipt ? 'with receipt' : 'NO receipt'); }
+    catch (e) { order.customerTries = (order.customerTries || 0) + 1; order.customerError = String(e.message || e).slice(0, 200); console.log('customer mail error', id, order.customerError); }
     await store.setJSON(id, order);
   }
   return order;
