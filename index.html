@@ -1267,6 +1267,7 @@ async function payOnline(fd, num){
       details:{delivery:fd.get('delivery')||'',pickup:fd.get('delivery')==='pickup'?(fd.get('pickloc')||PICKUPS[0]):'',address:addrOf(fd),wsplace:fd.get('wsplace')||'',wsdate:fd.get('wsdate')||'',wsnote:fd.get('wsnote')||''}
     })});
     const j = await res.json().catch(()=>({}));
+    payOnline.lastOrderId = j.orderId || '';
     if(!res.ok || !j.url) throw new Error('שרת: '+res.status+' '+(j.error||'')+' '+(j.message||''));
     try{ localStorage.setItem('oz-last-order', num); }catch(e){}
     // בדפדפן הפנימי של אינסטגרם/פייסבוק/טיקטוק דף תשלום בתוך מסגרת עלול להיחסם: פותחים אותו כדף מלא
@@ -1289,7 +1290,7 @@ async function placeOrder(fd){
     if(await payOnline(fd, num)) return;
     // לא עוברים אוטומטית לוואטסאפ: מציגים את השגיאה ומשאירים בחירה
     $('#coErr').innerHTML = `לא הצלחנו לפתוח את דף התשלום כרגע. נסו שוב בעוד רגע, או <a class="ul" href="#" id="coWa">שלחו את ההזמנה בוואטסאפ</a> ונשלח לכם קישור לתשלום.<br><small style="color:#999">(${(payOnline.lastErr||'').replace(/</g,'')})</small>`;
-    $('#coWa').onclick = ev=>{ ev.preventDefault(); const f2=new FormData($('#checkout')); f2.set('pay','אשראי (קישור בוואטסאפ)'); placeOrderWa(f2); };
+    $('#coWa').onclick = ev=>{ ev.preventDefault(); const f2=new FormData($('#checkout')); f2.set('pay','אשראי (קישור בוואטסאפ)'); placeOrderWa(f2, payOnline.lastOrderId || num); };
     return;
   }
   placeOrderWa(fd, num);

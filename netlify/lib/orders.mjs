@@ -157,6 +157,21 @@ ${ship}
   });
 }
 
+// ---------- התראה לבעלי העסק: לקוח ניסה לשלם ודף התשלום לא נפתח ----------
+export async function notifyFailed(order) {
+  if (!notifyEnabled()) return;
+  const user = process.env.GMAIL_USER, pass = String(process.env.GMAIL_APP_PASSWORD).replace(/\s/g, '');
+  const c = order.customer || {}, a = order.address;
+  const ship = order.delivery === 'home' ? `משלוח עד הבית: ${a.street} ${a.house}${a.apt ? ' דירה ' + a.apt : ''}, ${a.city}` : order.delivery === 'pickup' ? `איסוף עצמי: ${order.pickup}` : '';
+  const wa = 'https://wa.me/972' + String(c.phone || '').replace(/\D/g, '').replace(/^0/, '');
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  await t.sendMail({
+    from: `"אומנות ארץ ישראלית · האתר" <${user}>`, to: process.env.NOTIFY_TO || user, replyTo: c.email || undefined,
+    subject: `⚠️ לקוח ניסה לשלם והתשלום לא נפתח · ${order.id} · ${c.name}`,
+    text: `לקוח ניסה לשלם באתר, אבל דף התשלום של SUMIT לא נפתח.\nכדאי לחזור אליו.\n\nמספר הזמנה: ${order.id}\nסה"כ: ${order.total} ₪\n\nלקוח: ${c.name}\nטלפון: ${c.phone}\nוואטסאפ: ${wa}\nאימייל: ${c.email}\n\nמה הוזמן:\n${(order.items || []).map((i) => '• ' + i).join('\n')}\n\n${ship}\n\nסיבת התקלה: ${order.failReason || ''}\n\nההזמנה שמורה גם בלוח הניהול, תחת "לא שולמו".`,
+  });
+}
+
 // ---------- מייל ללקוח: אישור הזמנה + הקבלה מ-SUMIT ----------
 const CUSTOMER_SINCE = Date.parse('2026-12-23T21:30:00Z');   // שליחה אוטומטית רק להזמנות מעכשיו. הזמנות ישנות: כפתור בלוח הניהול
 const BIZ_WA = '972584560012', BIZ_PHONE = '058-456-0012';

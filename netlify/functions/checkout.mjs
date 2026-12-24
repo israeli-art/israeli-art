@@ -6,7 +6,7 @@
 //   SUMIT_API_KEY     - מפתח ה-API הפרטי (לא נכנס לקוד ולא ל-GitHub)
 //   SITE_URL          - כתובת האתר, לדוגמה https://israeli-art.co.il
 import catalog from './catalog.json' with { type: 'json' };
-import { orders, newOrderId } from '../lib/orders.mjs';
+import { orders, newOrderId, notifyFailed } from '../lib/orders.mjs';
 
 const SHIP_PRICE = 29, SHIP_FREE_OVER = 550;   // משלוח עד הבית לערכות
 const ALLOWED = ['https://israeli-art.co.il', 'https://www.israeli-art.co.il', 'https://israeli-art.github.io'];
@@ -109,6 +109,22 @@ export default async (req) => {
     CancelRedirectURL: `${site}/?cancel=1#shop`,
   };
 
+  const total = items.reduce((s, i) => s + i.UnitPrice * i.Quantity, 0);
+  const record = {
+    id: orderId, created: new Date().toISOString(), status: 'pending', total,
+    customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
+    pickup: !address && physSub > 0 ? (['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר') : '',
+    items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`), kitNames,
+    attrib: { src: clean(body.attrib?.src, 40).replace(/[<>"'`]/g, ''), camp: clean(body.attrib?.camp, 60).replace(/[<>"'`]/g, '') },
+  };
+  // אם דף התשלום לא נפתח: שומרים את ההזמנה כ"התשלום נכשל" ומודיעים לבעלי העסק, כדי שאפשר יהיה לחזור ללקוח
+  const fail = async (status, err, message) => {
+    record.status = 'failed'; record.failReason = String(message || err).slice(0, 200);
+    try { await orders().setJSON(orderId, record); } catch (e) { console.log('blobs save failed', e.message); }
+    try { await notifyFailed(record); } catch (e) { console.log('fail notify error', String(e.message || e).slice(0, 150)); }
+    return json(status, { error: err, message, orderId }, origin);
+  };
+
   let r, data;
   try {
     r = await fetch('https://api.sumit.co.il/billing/payments/beginredirect/', {
@@ -118,21 +134,12 @@ export default async (req) => {
     });
     data = await r.json();
   } catch (e) {
-    return json(502, { error: 'sumit-unreachable' }, origin);
+    return fail(502, 'sumit-unreachable', 'SUMIT לא זמין');
   }
   const url = data?.Data?.RedirectURL;
   console.log('sumit status', data?.Status, url ? 'ok' : ('error: ' + (data?.UserErrorMessage || data?.TechnicalErrorDetails || '')));
-  if (!url) return json(502, { error: 'sumit', message: data?.UserErrorMessage || 'שגיאה ביצירת התשלום' }, origin);
-  const total = items.reduce((s, i) => s + i.UnitPrice * i.Quantity, 0);
-  try {
-    await orders().setJSON(orderId, {
-      id: orderId, created: new Date().toISOString(), status: 'pending', total,
-      customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
-      pickup: !address && physSub > 0 ? (['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר') : '',
-      items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`), kitNames,
-      attrib: { src: clean(body.attrib?.src, 40).replace(/[<>"'`]/g, ''), camp: clean(body.attrib?.camp, 60).replace(/[<>"'`]/g, '') },
-    });
-  } catch (e) { console.log('blobs save failed', e.message); }
+  if (!url) return fail(502, 'sumit', data?.UserErrorMessage || data?.TechnicalErrorDetails || 'שגיאה ביצירת התשלום');
+  try { await orders().setJSON(orderId, record); } catch (e) { console.log('blobs save failed', e.message); }
   return json(200, { url, orderId }, origin);
 };
 

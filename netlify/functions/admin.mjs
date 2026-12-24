@@ -184,7 +184,7 @@ const sum=(f)=>st.reduce((a,d)=>a+f(d),0);
 const inRange=D.orders.filter(o=>dayOf(o.created)>=first);
 const paid=inRange.filter(o=>o.status==='paid'||o.status==='amount-mismatch');
 const todoAll=D.orders.filter(o=>o.status==='paid'&&!o.handled);
-const abandoned=inRange.filter(o=>o.status==='pending');
+const abandoned=inRange.filter(o=>o.status==='pending'||o.status==='failed');
 const today=st[st.length-1];
 $('#cards').innerHTML=[
  [today.visitors,'מבקרים היום'],[sum(d=>d.visitors),'מבקרים בתקופה'],[sum(d=>d.views),'צפיות בדפים'],
@@ -212,12 +212,12 @@ const kvBuy=(id,rows)=>{const mx=Math.max(1,...rows.map(r=>r[1].v));$(id).innerH
 kvBuy('#t-buycamp',buy(o=>o.attrib.camp||'(בלי קמפיין) '+(o.attrib.src||'ישיר')));kvBuy('#t-buysrc',buy(o=>o.attrib.src));
 let F='paid';
 const ship=o=>o.delivery==='home'?('🚚 '+esc(o.address?(o.address.street+' '+o.address.house+', '+o.address.city):'')+(o.shipment?'<br><span class="small">HFD '+o.shipment+'</span> · <a href="'+o.label+'" target="_blank">🖨️ מדבקה</a>':'<br><span class="warn">משלוח עוד לא נפתח'+(o.shipError?' ('+esc(o.shipError.slice(0,60))+')':'')+'</span>')):o.delivery==='pickup'?'📍 איסוף עצמי: '+esc(o.pickup||'איתמר'):'—';
-const stName={paid:'שולם',pending:'לא שולם','amount-mismatch':'סכום לא תואם!'};
+const stName={paid:'שולם',pending:'לא שולם','amount-mismatch':'סכום לא תואם!',failed:'התשלום נכשל ⚠️'};
 function render(){
  const q=$('#q').value.trim();
- const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&o.status!=='pending')||(F==='pending'&&o.status==='pending')||(F==='todo'&&o.status==='paid'&&!o.handled)||(F==='done'&&o.handled))
+ const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&(o.status==='paid'||o.status==='amount-mismatch'))||(F==='pending'&&(o.status==='pending'||o.status==='failed'))||(F==='todo'&&(o.status==='paid'||o.status==='failed')&&!o.handled)||(F==='done'&&o.handled))
   .filter(o=>!q||JSON.stringify(o).includes(q));
- $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span>'+(o.status==='pending'?'':'<br><span class="small">'+(o.mailed?'✉️ אישור נשלח '+fmt(o.mailed)+(o.mailRcpt?' (עם קבלה)':' (בלי קבלה)'):'✉️ לא נשלח אישור')+'</span> <button class="btn" style="padding:2px 8px;font-size:12px" data-m="'+o.id+'">'+(o.mailed?'שלח שוב':'שלח אישור ללקוח')+'</button>')+'</td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
+ $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span>'+(o.status==='pending'||o.status==='failed'?'':'<br><span class="small">'+(o.mailed?'✉️ אישור נשלח '+fmt(o.mailed)+(o.mailRcpt?' (עם קבלה)':' (בלי קבלה)'):'✉️ לא נשלח אישור')+'</span> <button class="btn" style="padding:2px 8px;font-size:12px" data-m="'+o.id+'">'+(o.mailed?'שלח שוב':'שלח אישור ללקוח')+'</button>')+'</td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
  document.querySelectorAll('[data-h]').forEach(c=>c.onchange=async()=>{const o=D.orders.find(x=>x.id===c.dataset.h);o.handled=c.checked?new Date().toISOString():null;render();
   await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({id:o.id,act:'handled',v:c.checked})});});
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const o=D.orders.find(x=>x.id===b.dataset.m);if(!confirm('לשלוח ל-'+(o.customer?.email||'')+' מייל אישור הזמנה עם הקבלה?'))return;b.disabled=true;b.textContent='שולח…';
