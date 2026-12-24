@@ -832,6 +832,7 @@ function img(src){return src.startsWith('art:')?ART[src.slice(4)]:src.endsWith('
 
 /* ---------- products ---------- */
 const PRODUCTS = [
+ { id:'test-pay', cat:'kits', hidden:true, name:'בדיקת תשלום (לא למכירה)', short:'בדיקה', price:1, unit:'יח׳', min:1, physical:false, imgs:['img/kitl-tied-field.jpg'], desc:'<p>מוצר בדיקה פנימי בלבד. לא למכירה.</p>' },
  { id:'kit-lamp', cat:'kits', name:'ערכת פרימיום · סדנה זוגית ביתית להכנת 2 גופי תאורה מעץ זית', short:'ערכה זוגית להכנה בבית', shipNote:'זמן האספקה במבצע ההשקה: עד 18 ימי עסקים', receiptName:'סדנה זוגית להכנת 2 גופי תאורה מעץ זית',
    price:329, was:499, unit:'ערכה', min:1, physical:true,
    imgs:['img/kitl-tied-field.jpg','img/kitl-bedroom.jpg','img/kitl-sconce.jpg','img/kitl-open-top.jpg','img/kitl-flatlay.jpg','img/kitl-tied.jpg','img/kitl-side.jpg','img/kitl-video-2.mp4'],
