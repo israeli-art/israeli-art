@@ -182,6 +182,12 @@ tr.done{opacity:.55}.small{font-size:12px;color:var(--muted)}.warn{color:var(--s
 <div class="panel"><h2>שעות כניסה</h2><table class="kv" id="t-hours"></table></div>
 </div>
 <div class="panel"><h2>רכישות לפי קישור</h2><p class="small">מאיזה קישור הגיעו מי ששילמו (בתקופה שנבחרה). נספר מ-23/12/2026.</p><div class="grid" style="gap:18px"><div><h3 style="font-size:14px;margin:0 0 8px">לפי קמפיין / קישור</h3><table class="kv" id="t-buycamp"></table></div><div><h3 style="font-size:14px;margin:0 0 8px">לפי מקור</h3><table class="kv" id="t-buysrc"></table></div></div></div>
+<div class="panel"><details id="msd"><summary style="cursor:pointer;font-weight:600">📦 פתיחת משלוח HFD להזמנה מוואטסאפ</summary>
+<form id="msf" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px">
+<input name="oid" placeholder="מספר הזמנה (OZ...)"><input name="name" placeholder="שם הלקוח *" required><input name="phone" placeholder="טלפון *" required><input name="email" placeholder="אימייל">
+<input name="city" placeholder="יישוב *" required><input name="street" placeholder="רחוב *" required><input name="house" placeholder="מספר בית *" required><input name="apt" placeholder="דירה">
+<input name="qty" type="number" min="1" value="1" placeholder="כמות ערכות"><input name="total" type="number" placeholder="סכום (₪)" value="358">
+<button class="btn" style="grid-column:1/-1">פתיחת משלוח והוצאת מדבקה</button></form><p class="small" id="msr"></p></details></div>
 <div class="panel"><h2>הזמנות</h2>
 <div class="tools"><span class="chip on" data-f="paid">ששולמו</span><span class="chip" data-f="todo">לטיפול</span><span class="chip" data-f="done">טופלו</span><span class="chip" data-f="pending">לא שולמו (עגלות נטושות)</span><span class="chip" data-f="all">הכל</span>
 <span class="sp"></span><input id="q" placeholder="חיפוש שם, טלפון, מספר הזמנה…"><button class="btn" id="csv">ייצוא לאקסל (CSV)</button></div>
@@ -246,6 +252,10 @@ $('#csv').onclick=()=>{const head=['תאריך','הזמנה','סטטוס','טו�
  const rows=D.orders.map(o=>[fmt(o.created),o.id,stName[o.status]||o.status,o.handled?'כן':'',o.customer?.name,o.customer?.phone,o.customer?.email,(o.items||[]).join(' | '),o.total,o.delivery==='home'?'משלוח':o.delivery==='pickup'?'איסוף '+(o.pickup||''):'',o.address?(o.address.street+' '+o.address.house+', '+o.address.city):'',o.shipment||'',src(o)]);
  const csv='\\ufeff'+[head,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='orders-'+today.day+'.csv';a.click();};
+
+$('#msf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(!confirm('לפתוח משלוח ב-HFD ל'+f.name+', '+f.street+' '+f.house+', '+f.city+'?'))return;const r0=$('#msr');r0.textContent='פותח משלוח…';
+ const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({act:'manualship',item:'ערכה לסדנה זוגית להכנת 2 גופי תאורה',...f})}).then(r=>r.json()).catch(()=>({ok:false,error:'אין חיבור'}));
+ if(r.ok){r0.innerHTML='✅ נפתח משלוח '+r.number+'. <a href="'+r.label+'" target="_blank">להדפסת המדבקה</a>'+(r.mailed?' · המדבקה נשלחה גם במייל':'');e.target.reset();}else r0.textContent='❌ '+(r.error||'שגיאה');};
 </script></body></html>`;
 }
 
