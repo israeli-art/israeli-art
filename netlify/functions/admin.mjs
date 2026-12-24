@@ -1,7 +1,7 @@
 // לוח ניהול פרטי: כניסות לאתר והזמנות. מוגן בסיסמה (ADMIN_PASSWORD ב-Netlify).
 // https://israeli-art.netlify.app/api/admin
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { orders, labelUrl, mailCustomer, notifyOwner } from '../lib/orders.mjs';
+import { orders, labelUrl, mailCustomer, notifyOwner, createShipment } from '../lib/orders.mjs';
 import { stats, readDays } from '../lib/stats.mjs';
 import catalog from './catalog.json' with { type: 'json' };
 
@@ -75,6 +75,22 @@ async function action(req) {
   if (req.headers.get('x-admin') !== '1') return new Response('bad', { status: 400 });
   const b = await req.json().catch(() => ({}));
   const store = orders();
+  if (b.act === 'manualship') {   // משלוח HFD להזמנה שהגיעה בוואטסאפ (לא דרך התשלום באתר)
+    const t = (v, n) => String(v ?? '').trim().slice(0, n);
+    const id = t(b.oid, 12).replace(/[^A-Z0-9]/gi, '').toUpperCase() || ('OZM' + Date.now().toString(36).slice(-6).toUpperCase());
+    if (await store.get(id, { type: 'json' })) return Response.json({ ok: false, error: 'כבר יש הזמנה עם המספר הזה' });
+    const order = { id, created: new Date().toISOString(), status: 'manual', manual: true, total: Number(b.total) || 0,
+      customer: { name: t(b.name, 80), phone: t(b.phone, 30), email: t(b.email, 120) }, delivery: 'home',
+      address: { city: t(b.city, 60), street: t(b.street, 80), house: t(b.house, 10), entrance: '', floor: '', apt: t(b.apt, 8), note: t(b.note, 120) },
+      items: [t(b.item, 150) + ' ×' + (Number(b.qty) || 1)] };
+    if (!order.customer.name || !order.customer.phone || !order.address.city || !order.address.street || !order.address.house) return Response.json({ ok: false, error: 'חסרים פרטים' });
+    try { order.shipment = await createShipment(order, null); }
+    catch (e) { return Response.json({ ok: false, error: String(e.message || e).slice(0, 300) }); }
+    await store.setJSON(id, order);
+    let mailed = false;
+    try { await notifyOwner(order, { subject: `🖨️ מדבקת משלוח · ${id} · ${order.customer.name} (הזמנה מוואטסאפ)` }); mailed = true; } catch (e) { console.log('manual mail error', e.message); }
+    return Response.json({ ok: true, id, number: order.shipment.number, label: labelUrl(id), mailed });
+  }
   if (b.act === 'testowner') {   // התראת הזמנה לדוגמה לבעלי העסק (NOTIFY_TO)
     const fake = { id: 'OZDEMO01', status: 'paid', total: 329, customer: { name: 'לקוח לדוגמה', phone: '050-0000000', email: 'demo@example.com' },
       delivery: 'pickup', pickup: 'אריאל', items: ['סדנה זוגית להכנת 2 גופי תאורה מעץ זית ×1'] };
@@ -212,10 +228,10 @@ const kvBuy=(id,rows)=>{const mx=Math.max(1,...rows.map(r=>r[1].v));$(id).innerH
 kvBuy('#t-buycamp',buy(o=>o.attrib.camp||'(בלי קמפיין) '+(o.attrib.src||'ישיר')));kvBuy('#t-buysrc',buy(o=>o.attrib.src));
 let F='paid';
 const ship=o=>o.delivery==='home'?('🚚 '+esc(o.address?(o.address.street+' '+o.address.house+', '+o.address.city):'')+(o.shipment?'<br><span class="small">HFD '+o.shipment+'</span> · <a href="'+o.label+'" target="_blank">🖨️ מדבקה</a>':'<br><span class="warn">משלוח עוד לא נפתח'+(o.shipError?' ('+esc(o.shipError.slice(0,60))+')':'')+'</span>')):o.delivery==='pickup'?'📍 איסוף עצמי: '+esc(o.pickup||'איתמר'):'—';
-const stName={paid:'שולם',pending:'לא שולם','amount-mismatch':'סכום לא תואם!',failed:'התשלום נכשל ⚠️'};
+const stName={manual:'הזמנה ידנית (וואטסאפ)',paid:'שולם',pending:'לא שולם','amount-mismatch':'סכום לא תואם!',failed:'התשלום נכשל ⚠️'};
 function render(){
  const q=$('#q').value.trim();
- const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&(o.status==='paid'||o.status==='amount-mismatch'))||(F==='pending'&&(o.status==='pending'||o.status==='failed'))||(F==='todo'&&(o.status==='paid'||o.status==='failed')&&!o.handled)||(F==='done'&&o.handled))
+ const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&(o.status==='paid'||o.status==='amount-mismatch'||o.status==='manual'))||(F==='pending'&&(o.status==='pending'||o.status==='failed'))||(F==='todo'&&(o.status==='paid'||o.status==='failed')&&!o.handled)||(F==='done'&&o.handled))
   .filter(o=>!q||JSON.stringify(o).includes(q));
  $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span>'+(o.status==='pending'||o.status==='failed'?'':'<br><span class="small">'+(o.mailed?'✉️ אישור נשלח '+fmt(o.mailed)+(o.mailRcpt?' (עם קבלה)':' (בלי קבלה)'):'✉️ לא נשלח אישור')+'</span> <button class="btn" style="padding:2px 8px;font-size:12px" data-m="'+o.id+'">'+(o.mailed?'שלח שוב':'שלח אישור ללקוח')+'</button>')+'</td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
  document.querySelectorAll('[data-h]').forEach(c=>c.onchange=async()=>{const o=D.orders.find(x=>x.id===c.dataset.h);o.handled=c.checked?new Date().toISOString():null;render();
