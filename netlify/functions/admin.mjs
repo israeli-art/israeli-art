@@ -1,7 +1,8 @@
 // לוח ניהול פרטי: כניסות לאתר והזמנות. מוגן בסיסמה (ADMIN_PASSWORD ב-Netlify).
 // https://israeli-art.netlify.app/api/admin
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { orders, labelUrl, mailCustomer, notifyOwner, createShipment } from '../lib/orders.mjs';
+import { orders, labelUrl, mailCustomer, notifyOwner, createShipment, getLabel } from '../lib/orders.mjs';
+import { PDFDocument } from 'pdf-lib';
 import { stats, readDays } from '../lib/stats.mjs';
 import catalog from './catalog.json' with { type: 'json' };
 
@@ -129,6 +130,7 @@ export default async (req) => {
   if (req.method === 'POST' && req.headers.get('x-admin') !== '1') return new Response(null, { status: 303, headers: { Location: '/api/admin' } });
   if (req.method === 'POST') return action(req);
 
+  if (url.searchParams.has('labels')) return labelsSheet(url.searchParams.get('labels'));
   const days = Math.min(90, Math.max(7, Number(url.searchParams.get('d')) || 30));
   const [st, ords] = await Promise.all([readDays(days), allOrders()]);
   const names = Object.fromEntries(Object.entries(catalog).map(([k, v]) => [k, v.name]));
@@ -141,6 +143,32 @@ export default async (req) => {
   const data = JSON.stringify({ days, st, orders: view, names }).replace(/</g, '\\u003c');
   return html(dashboard(data, days));
 };
+
+// כמה מדבקות HFD על דף A4 אחד: עד 6 בדף (2×3), כל אחת בערך שישית דף, בגודל כמעט אמיתי (10×10 ס"מ)
+async function labelsSheet(param) {
+  const ids = String(param || '').split(',').map((x) => x.trim().replace(/[^A-Z0-9]/gi, '')).filter(Boolean).slice(0, 30);
+  const store = orders();
+  const out = await PDFDocument.create();
+  const W = 595.28, H = 841.89, CW = W / 2, CH = H / 3, M = 6;
+  let page = null, n = 0; const missing = [];
+  for (const id of ids) {
+    const o = await store.get(id, { type: 'json' });
+    if (!o?.shipment) { missing.push(id); continue; }
+    let src;
+    try { src = await PDFDocument.load(await getLabel(o)); } catch (e) { missing.push(id); continue; }
+    const [emb] = await out.embedPdf(src, [0]);
+    if (n % 6 === 0) page = out.addPage([W, H]);
+    const k = n % 6, col = k % 2, row = Math.floor(k / 2);
+    const sc = Math.min((CW - 2 * M) / emb.width, (CH - 2 * M) / emb.height);
+    const w = emb.width * sc, h = emb.height * sc;
+    const x = (col === 0 ? CW : 0) + (CW - w) / 2;          // מימין לשמאל
+    const y = H - (row + 1) * CH + (CH - h) / 2;
+    page.drawPage(emb, { x, y, width: w, height: h });
+    n++;
+  }
+  if (!n) return html(`<p dir="rtl" style="font-family:sans-serif;padding:30px">לא נמצאו מדבקות להזמנות האלה. ${esc(missing.join(', '))}</p>`, 404);
+  return new Response(await out.save(), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="labels.pdf"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' } });
+}
 
 function dashboard(data, days) {
   return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -189,7 +217,7 @@ tr.done{opacity:.55}.small{font-size:12px;color:var(--muted)}.warn{color:var(--s
 <input name="qty" type="number" min="1" value="1" placeholder="כמות ערכות"><input name="total" type="number" placeholder="סכום (₪)" value="358">
 <button class="btn" style="grid-column:1/-1">פתיחת משלוח והוצאת מדבקה</button></form><p class="small" id="msr"></p></details></div>
 <div class="panel"><h2>הזמנות</h2>
-<div class="tools"><span class="chip on" data-f="paid">ששולמו</span><span class="chip" data-f="todo">לטיפול</span><span class="chip" data-f="done">טופלו</span><span class="chip" data-f="pending">לא שולמו (עגלות נטושות)</span><span class="chip" data-f="all">הכל</span>
+<div class="tools"><button class="btn" id="prLbl" style="margin-left:10px">🖨️ הדפסת מדבקות מסומנות</button><span class="chip on" data-f="paid">ששולמו</span><span class="chip" data-f="todo">לטיפול</span><span class="chip" data-f="done">טופלו</span><span class="chip" data-f="pending">לא שולמו (עגלות נטושות)</span><span class="chip" data-f="all">הכל</span>
 <span class="sp"></span><input id="q" placeholder="חיפוש שם, טלפון, מספר הזמנה…"><button class="btn" id="csv">ייצוא לאקסל (CSV)</button></div>
 <div class="ordwrap"><table id="orders"><thead><tr><th>טופל</th><th>תאריך</th><th>הזמנה</th><th>לקוח</th><th>מה הוזמן</th><th>סה"כ</th><th>משלוח / איסוף</th><th>הגיע מ</th><th>סטטוס</th></tr></thead><tbody></tbody></table></div>
 <p class="small">"לא שולמו" = לקוחות שמילאו פרטים והגיעו לדף התשלום אבל לא שילמו. אפשר לחזור אליהם בטלפון.</p></div>
@@ -239,7 +267,7 @@ function render(){
  const q=$('#q').value.trim();
  const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&(o.status==='paid'||o.status==='amount-mismatch'||o.status==='manual'))||(F==='pending'&&(o.status==='pending'||o.status==='failed'))||(F==='todo'&&(o.status==='paid'||o.status==='failed')&&!o.handled)||(F==='done'&&o.handled))
   .filter(o=>!q||JSON.stringify(o).includes(q));
- $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span>'+(o.status==='pending'||o.status==='failed'?'':'<br><span class="small">'+(o.mailed?'✉️ אישור נשלח '+fmt(o.mailed)+(o.mailRcpt?' (עם קבלה)':' (בלי קבלה)'):'✉️ לא נשלח אישור')+'</span> <button class="btn" style="padding:2px 8px;font-size:12px" data-m="'+o.id+'">'+(o.mailed?'שלח שוב':'שלח אישור ללקוח')+'</button>')+'</td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
+ $('#orders tbody').innerHTML=rows.length?rows.map(o=>'<tr class="'+(o.handled?'done':'')+'"><td>'+(o.status==='pending'?'':'<input type="checkbox" data-h="'+o.id+'" '+(o.handled?'checked':'')+'>')+'</td><td>'+fmt(o.created)+'</td><td>'+esc(o.id)+'</td><td>'+esc(o.customer?.name)+'<br><a href="tel:'+esc(o.customer?.phone)+'">'+esc(o.customer?.phone)+'</a> · <a href="https://wa.me/972'+esc(String(o.customer?.phone||'').replace(/\\D/g,'').replace(/^0/,''))+'" target="_blank">וואטסאפ</a><br><span class="small">'+esc(o.customer?.email)+'</span>'+(o.status==='pending'||o.status==='failed'?'':'<br><span class="small">'+(o.mailed?'✉️ אישור נשלח '+fmt(o.mailed)+(o.mailRcpt?' (עם קבלה)':' (בלי קבלה)'):'✉️ לא נשלח אישור')+'</span> <button class="btn" style="padding:2px 8px;font-size:12px" data-m="'+o.id+'">'+(o.mailed?'שלח שוב':'שלח אישור ללקוח')+'</button>')+'</td><td>'+(o.items||[]).map(esc).join('<br>')+'</td><td><b>'+ils(o.total)+'</b></td><td>'+ship(o)+'</td><td class="small">'+esc(src(o))+'</td><td><span class="st '+o.status+'">'+(o.shipment?'<label class="small" style="display:block"><input type="checkbox" class="lb" value="'+esc(o.id)+'"> למדבקות</label>':'')+''+(stName[o.status]||o.status)+'</span></td></tr>').join(''):'<tr><td colspan="9" class="small">אין הזמנות להצגה</td></tr>';
  document.querySelectorAll('[data-h]').forEach(c=>c.onchange=async()=>{const o=D.orders.find(x=>x.id===c.dataset.h);o.handled=c.checked?new Date().toISOString():null;render();
   await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({id:o.id,act:'handled',v:c.checked})});});
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const o=D.orders.find(x=>x.id===b.dataset.m);if(!confirm('לשלוח ל-'+(o.customer?.email||'')+' מייל אישור הזמנה עם הקבלה?'))return;b.disabled=true;b.textContent='שולח…';
@@ -256,6 +284,8 @@ $('#csv').onclick=()=>{const head=['תאריך','הזמנה','סטטוס','טו�
 $('#msf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(!confirm('לפתוח משלוח ב-HFD ל'+f.name+', '+f.street+' '+f.house+', '+f.city+'?'))return;const r0=$('#msr');r0.textContent='פותח משלוח…';
  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({act:'manualship',item:'ערכה לסדנה זוגית להכנת 2 גופי תאורה',...f})}).then(r=>r.json()).catch(()=>({ok:false,error:'אין חיבור'}));
  if(r.ok){r0.innerHTML='✅ נפתח משלוח '+r.number+'. <a href="'+r.label+'" target="_blank">להדפסת המדבקה</a>'+(r.mailed?' · המדבקה נשלחה גם במייל':'');e.target.reset();}else r0.textContent='❌ '+(r.error||'שגיאה');};
+
+$('#prLbl').onclick=()=>{const ids=[...document.querySelectorAll('.lb:checked')].map(c=>c.value);if(!ids.length)return alert('סמנו קודם את ההזמנות ("למדבקות") בטבלה');window.open('/api/admin?labels='+ids.join(','),'_blank');};
 </script></body></html>`;
 }
 

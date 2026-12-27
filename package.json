@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "^11.1.13",
-    "nodemailer": "^6.9.16"
+    "nodemailer": "^6.9.16",
+    "pdf-lib": "^1.17.1"
   }
 }
