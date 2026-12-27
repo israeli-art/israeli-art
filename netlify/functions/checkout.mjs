@@ -115,6 +115,7 @@ export default async (req) => {
     customer: { name, phone, email }, delivery: address ? 'home' : (physSub > 0 ? 'pickup' : 'none'), address,
     pickup: !address && physSub > 0 ? (['אריאל', 'איתמר'].includes(d.pickup) ? d.pickup : 'איתמר') : '',
     items: items.map((i) => `${i.Item.Name} ×${i.Quantity}`), kitNames,
+    cart: lines.map((l) => ({ id: String(l.id).slice(0, 40), opt: Number(l.opt) || 0, qty: Math.floor(Number(l.qty)) || 1, engrave: !!l.engrave })),
     attrib: { src: clean(body.attrib?.src, 40).replace(/[<>"'`]/g, ''), camp: clean(body.attrib?.camp, 60).replace(/[<>"'`]/g, '') },
   };
   // אם דף התשלום לא נפתח: שומרים את ההזמנה כ"התשלום נכשל" ומודיעים לבעלי העסק, כדי שאפשר יהיה לחזור ללקוח

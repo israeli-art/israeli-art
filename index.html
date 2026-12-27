@@ -1368,6 +1368,15 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href*="wa.me"
   if(src!=='ישיר' || camp || !old || Date.now()-old.t>30*864e5) localStorage.setItem('oz-attrib', JSON.stringify({src, camp, t:Date.now()}));
 }catch(e){} })();
 wireLinks(); renderGrid(); updateBadge(); route();
+// קישור מהמייל של "הסל שלכם מחכה": ממלא את הסל ופותח אותו
+(function(){ try{ const q=new URLSearchParams(location.search), c=q.get('cart'); if(!c) return;
+  const lines=c.split('_').map(x=>{const [id,opt,qty,e]=x.split('~');return {id,opt:+opt||0,qty:Math.max(1,+qty||1),engrave:e==='e'};})
+    .filter(l=>PRODUCTS.some(p=>p.id===l.id && !p.future && !p.workshop && p.price!=null && !p.hidden))
+    .map(l=>{ const p=byId(l.id); if(!p.options) l.opt=null; else if(!p.options[l.opt]) l.opt=0; return l; });
+  if(lines.length){ cart=lines; save(); }
+  q.delete('cart'); history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  if(lines.length) setTimeout(openCart,300);
+}catch(e){} })();
 </script>
 <div id="glb" role="dialog" aria-label="דוגמאות להוראות"><button class="x" aria-label="סגירה">✕</button><button class="pv" aria-label="הקודם" dir="ltr">›</button><img alt=""><button class="nx" aria-label="הבא" dir="ltr">‹</button><div class="cnt"></div></div>
 <script>(function(){const lb=document.getElementById('glb'),im=lb.querySelector('img'),cnt=lb.querySelector('.cnt');let L=[],i=0;

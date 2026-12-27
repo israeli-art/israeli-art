@@ -273,6 +273,55 @@ ${waPick ? `<p>${btn(waPick, 'לתיאום האיסוף עם טליה בוואט
   return { withReceipt: !!pdf };
 }
 
+// ---------- תזכורת לעגלה נטושה: מייל אחד בלבד, 3 שעות אחרי שהתחילו הזמנה ולא שילמו ----------
+const ABANDON_SINCE = Date.parse('2026-12-27T13:40:00Z');
+export function needsAbandonMail(o) {
+  const t = Date.parse(o.created), age = Date.now() - t;
+  const own = [process.env.GMAIL_USER, ...String(process.env.NOTIFY_TO || '').split(',')].map((x) => String(x || '').trim().toLowerCase());
+  return (o.status === 'pending' || o.status === 'failed') && !o.abandonMailed && (o.abandonTries || 0) < 3
+    && t > ABANDON_SINCE && age > 3 * 3600e3 && age < 48 * 3600e3
+    && !!o.customer?.email && !own.includes(String(o.customer.email).toLowerCase()) && notifyEnabled();
+}
+export async function mailAbandoned(order) {
+  const user = process.env.GMAIL_USER, pass = String(process.env.GMAIL_APP_PASSWORD).replace(/\s/g, '');
+  const c = order.customer || {};
+  const first = String(c.name || '').trim().split(/\s+/)[0] || '';
+  const what = (order.kitNames && order.kitNames.length ? order.kitNames : (order.items || []).filter((i) => !/משלוח/.test(i))).map((x) => String(x).replace(/ ×1$/, ''));
+  const cart = (order.cart || []).map((l) => `${l.id}~${l.opt || 0}~${l.qty || 1}${l.engrave ? '~e' : ''}`).join('_');
+  const link = 'https://israeli-art.co.il/?utm_source=email&utm_medium=reminder&utm_campaign=' + encodeURIComponent('תזכורת עגלה') + (cart ? '&cart=' + encodeURIComponent(cart) : '#shop');
+  const waTxt = `היי, התחלתי הזמנה באתר (${order.id}) ולא הצלחתי להשלים אותה. אפשר עזרה?`;
+  const waLink = `https://wa.me/${BIZ_WA}?text=${encodeURIComponent(waTxt)}`;
+  const text = `היי ${first},
+
+ראינו שהתחלתם הזמנה באתר ולא הספקתם להשלים את התשלום:
+${what.map((w) => '• ' + w).join('\n')}
+
+אם תרצו להשלים אותה, הסל שלכם מחכה כאן:
+${link}
+
+נתקלתם בבעיה בתשלום, או שיש לכם שאלה? כתבו לנו בוואטסאפ ונשמח לעזור:
+${waLink}
+
+אלקנה וטליה
+אומנות ארץ ישראלית
+
+זו תזכורת חד-פעמית על ההזמנה שהתחלתם, ולא נשלח לכם עליה מיילים נוספים.`;
+  const btn = (href, label, bg) => `<a href="${escH(href)}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:bold">${label}</a>`;
+  const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3b2a1e;max-width:560px;margin:auto">
+<div style="background:#5a3e2b;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:21px;font-weight:bold">הסל שלכם מחכה לכם 🌿</div><div style="opacity:.85">אומנות ארץ ישראלית</div></div>
+<div style="border:1px solid #e6dccf;border-top:0;padding:20px 22px;border-radius:0 0 12px 12px;background:#fffdf9">
+<p>היי ${escH(first)},<br>ראינו שהתחלתם הזמנה באתר ולא הספקתם להשלים את התשלום:</p>
+<ul style="margin-top:0">${what.map((w) => `<li>${escH(w)}</li>`).join('')}</ul>
+<p>${btn(link, 'להשלמת ההזמנה', '#5a3e2b')}</p>
+<p>נתקלתם בבעיה בתשלום, או שיש לכם שאלה? נשמח לעזור:</p>
+<p>${btn(waLink, 'כתבו לנו בוואטסאפ', '#25d366')}</p>
+<p style="margin-top:22px">אלקנה וטליה<br>אומנות ארץ ישראלית</p>
+<p style="font-size:12px;color:#998">זו תזכורת חד-פעמית על ההזמנה שהתחלתם, ולא נשלח לכם עליה מיילים נוספים.</p>
+</div></div>`;
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  await t.sendMail({ from: `"אומנות ארץ ישראלית" <${user}>`, to: c.email, replyTo: user, subject: 'הסל שלכם מחכה לכם 🌿 · אומנות ארץ ישראלית', text, html });
+}
+
 // ---------- תהליך מלא להזמנה אחת ----------
 // מחזיר את ההזמנה המעודכנת. בטוח להריץ כמה פעמים (לא יפתח שני משלוחים).
 export async function processOrder(id, paymentId, knownPayment) {
