@@ -181,8 +181,16 @@ export const needsCustomerMail = (o) => o.status === 'paid' && !o.customerMailed
   && Date.parse(o.created) > CUSTOMER_SINCE && !!o.customer?.email && notifyEnabled();
 
 // הקבלה כ-PDF מ-SUMIT לפי מספר המסמך שנוצר בתשלום
+// SUMIT לא תמיד מחזיר את מספר המסמך עם התשלום: מחפשים את הקבלה ברשימת המסמכים לפי "הזמנה מהאתר OZ…" בתיאור
+export async function findDocId(order) {
+  const t = Date.parse(order.paidAt || order.created);
+  const d = await sumit('/accounting/documents/list/', { DateFrom: new Date(t - 2 * 864e5).toISOString(), DateTo: new Date(Date.now() + 864e5).toISOString() });
+  const hit = (d.Documents || []).find((x) => String(x.Description || '').includes(order.id) && Number(x.DocumentValue || 0) > 0);
+  return hit ? hit.DocumentID : null;
+}
 export async function getReceiptPdf(order) {
-  const doc = order.payment?.doc;
+  let doc = order.payment?.doc;
+  if (!doc && order.payment) { doc = await findDocId(order); if (doc) order.payment.doc = doc; }
   if (!doc) throw new Error('no document id');
   const r = await fetch('https://api.sumit.co.il/accounting/documents/getpdf/', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
