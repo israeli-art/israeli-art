@@ -301,33 +301,33 @@ export async function mailAbandoned(order) {
   const waLink = `https://wa.me/${BIZ_WA}?text=${encodeURIComponent(waTxt)}`;
   const text = `היי ${first},
 
-ראינו שהתחלתם הזמנה באתר ולא הספקתם להשלים את התשלום:
+ראינו שהתחלת הזמנה באתר ולא הספקת לסיים אותה:
 ${what.map((w) => '• ' + w).join('\n')}
 
-אם תרצו להשלים אותה, הסל שלכם מחכה כאן:
+אם בא לך להשלים אותה, שמרנו לך את הסל:
 ${link}
 
-נתקלתם בבעיה בתשלום, או שיש לכם שאלה? כתבו לנו בוואטסאפ ונשמח לעזור:
+נתקעת בתשלום או שיש לך שאלה? כתבו לנו בוואטסאפ ונשמח לעזור:
 ${waLink}
 
 אלקנה וטליה
 אומנות ארץ ישראלית
 
-זו תזכורת חד-פעמית על ההזמנה שהתחלתם, ולא נשלח לכם עליה מיילים נוספים.`;
+זו תזכורת חד-פעמית על ההזמנה שהתחלת, ולא נשלח עליה מיילים נוספים.`;
   const btn = (href, label, bg) => `<a href="${escH(href)}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:bold">${label}</a>`;
   const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3b2a1e;max-width:560px;margin:auto">
-<div style="background:#5a3e2b;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:21px;font-weight:bold">הסל שלכם מחכה לכם 🌿</div><div style="opacity:.85">אומנות ארץ ישראלית</div></div>
+<div style="background:#5a3e2b;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:21px;font-weight:bold">לא רצית ליצור קצת בידיים? 🌿</div><div style="opacity:.85">אומנות ארץ ישראלית</div></div>
 <div style="border:1px solid #e6dccf;border-top:0;padding:20px 22px;border-radius:0 0 12px 12px;background:#fffdf9">
-<p>היי ${escH(first)},<br>ראינו שהתחלתם הזמנה באתר ולא הספקתם להשלים את התשלום:</p>
+<p>היי ${escH(first)},<br>ראינו שהתחלת הזמנה באתר ולא הספקת לסיים אותה:</p>
 <ul style="margin-top:0">${what.map((w) => `<li>${escH(w)}</li>`).join('')}</ul>
 <p>${btn(link, 'להשלמת ההזמנה', '#5a3e2b')}</p>
-<p>נתקלתם בבעיה בתשלום, או שיש לכם שאלה? נשמח לעזור:</p>
+<p>נתקעת בתשלום או שיש לך שאלה? נשמח לעזור:</p>
 <p>${btn(waLink, 'כתבו לנו בוואטסאפ', '#25d366')}</p>
 <p style="margin-top:22px">אלקנה וטליה<br>אומנות ארץ ישראלית</p>
-<p style="font-size:12px;color:#998">זו תזכורת חד-פעמית על ההזמנה שהתחלתם, ולא נשלח לכם עליה מיילים נוספים.</p>
+<p style="font-size:12px;color:#998">זו תזכורת חד-פעמית על ההזמנה שהתחלת, ולא נשלח עליה מיילים נוספים.</p>
 </div></div>`;
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
-  await t.sendMail({ from: `"אומנות ארץ ישראלית" <${user}>`, to: c.email, replyTo: user, subject: 'הסל שלכם מחכה לכם 🌿 · אומנות ארץ ישראלית', text, html });
+  await t.sendMail({ from: `"אומנות ארץ ישראלית" <${user}>`, to: c.email, replyTo: user, subject: `היי ${first}, לא רצית ליצור קצת בידיים? 🌿`, text, html });
 }
 
 // ---------- תהליך מלא להזמנה אחת ----------
