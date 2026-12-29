@@ -76,6 +76,18 @@ async function action(req) {
   if (req.headers.get('x-admin') !== '1') return new Response('bad', { status: 400 });
   const b = await req.json().catch(() => ({}));
   const store = orders();
+  if (b.act === 'manualorder') {   // הזמנה שנסגרה בוואטסאפ/ביט/פרונטלי, בלי משלוח HFD
+    const t = (v, n) => String(v ?? '').trim().slice(0, n);
+    const id = t(b.oid, 12).replace(/[^A-Z0-9]/gi, '').toUpperCase() || ('OZM' + Date.now().toString(36).slice(-6).toUpperCase());
+    if (await store.get(id, { type: 'json' })) return Response.json({ ok: false, error: 'כבר יש הזמנה עם המספר הזה' });
+    const name = t(b.name, 80); if (!name) return Response.json({ ok: false, error: 'חסר שם' });
+    const pick = ['אריאל', 'איתמר'].includes(b.pickup) ? b.pickup : '';
+    const order = { id, created: new Date().toISOString(), status: 'manual', manual: true, paidVia: t(b.pay, 30), total: Number(b.total) || 0,
+      customer: { name, phone: t(b.phone, 30), email: t(b.email, 120) }, delivery: pick ? 'pickup' : 'none', pickup: pick,
+      items: [t(b.item, 150) + ' ×' + (Math.max(1, Number(b.qty) || 1))], adminNote: t(b.note, 300) };
+    await store.setJSON(id, order);
+    return Response.json({ ok: true, id });
+  }
   if (b.act === 'manualship') {   // משלוח HFD להזמנה שהגיעה בוואטסאפ (לא דרך התשלום באתר)
     const t = (v, n) => String(v ?? '').trim().slice(0, n);
     const id = t(b.oid, 12).replace(/[^A-Z0-9]/gi, '').toUpperCase() || ('OZM' + Date.now().toString(36).slice(-6).toUpperCase());
@@ -210,6 +222,15 @@ tr.done{opacity:.55}.small{font-size:12px;color:var(--muted)}.warn{color:var(--s
 <div class="panel"><h2>שעות כניסה</h2><table class="kv" id="t-hours"></table></div>
 </div>
 <div class="panel"><h2>רכישות לפי קישור</h2><p class="small">מאיזה קישור הגיעו מי ששילמו (בתקופה שנבחרה). נספר מ-23/12/2026.</p><div class="grid" style="gap:18px"><div><h3 style="font-size:14px;margin:0 0 8px">לפי קמפיין / קישור</h3><table class="kv" id="t-buycamp"></table></div><div><h3 style="font-size:14px;margin:0 0 8px">לפי מקור</h3><table class="kv" id="t-buysrc"></table></div></div></div>
+<div class="panel"><details><summary style="cursor:pointer;font-weight:600">➕ הוספת הזמנה ידנית (ביט / וואטסאפ / פרונטלי, בלי משלוח)</summary>
+<form id="mof" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px">
+<input name="name" placeholder="שם הלקוח *" required><input name="phone" placeholder="טלפון"><input name="email" placeholder="אימייל">
+<select name="item"><option>ערכה לסדנה זוגית להכנת 2 גופי תאורה</option><option>ערכה לסדנת ציור על בולי עץ · 10 בולי עץ</option><option>ערכה לסדנת ציור על בולי עץ · 15 בולי עץ</option><option>ערכה לסדנת ציור על בולי עץ · 20 בולי עץ</option></select>
+<input name="qty" type="number" min="1" value="1" placeholder="כמות"><input name="total" type="number" placeholder="סכום (₪)" value="329">
+<select name="pay"><option>ביט</option><option>מזומן</option><option>העברה בנקאית</option><option>פייבוקס</option><option>אחר</option></select>
+<select name="pickup"><option value="אריאל">איסוף מאריאל</option><option value="איתמר">איסוף מאיתמר</option><option value="">מסירה פרונטלית</option></select>
+<input name="note" placeholder="הערה">
+<button class="btn" style="grid-column:1/-1">הוספת ההזמנה</button></form><p class="small" id="mor"></p></details></div>
 <div class="panel"><details id="msd"><summary style="cursor:pointer;font-weight:600">📦 פתיחת משלוח HFD להזמנה מוואטסאפ</summary>
 <form id="msf" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px">
 <input name="oid" placeholder="מספר הזמנה (OZ...)"><input name="name" placeholder="שם הלקוח *" required><input name="phone" placeholder="טלפון *" required><input name="email" placeholder="אימייל">
@@ -262,7 +283,7 @@ const kvBuy=(id,rows)=>{const mx=Math.max(1,...rows.map(r=>r[1].v));$(id).innerH
 kvBuy('#t-buycamp',buy(o=>o.attrib.camp||'(בלי קמפיין) '+(o.attrib.src||'ישיר')));kvBuy('#t-buysrc',buy(o=>o.attrib.src));
 let F='paid';
 const ship=o=>o.delivery==='home'?('🚚 '+esc(o.address?(o.address.street+' '+o.address.house+', '+o.address.city):'')+(o.shipment?'<br><span class="small">HFD '+o.shipment+'</span> · <a href="'+o.label+'" target="_blank">🖨️ מדבקה</a>':'<br><span class="warn">משלוח עוד לא נפתח'+(o.shipError?' ('+esc(o.shipError.slice(0,60))+')':'')+'</span>')):o.delivery==='pickup'?'📍 איסוף עצמי: '+esc(o.pickup||'איתמר'):'—';
-const stName={manual:'הזמנה ידנית (וואטסאפ)',paid:'שולם',pending:'לא שולם','amount-mismatch':'סכום לא תואם!',failed:'התשלום נכשל ⚠️'};
+const stName={manual:'הזמנה ידנית',paid:'שולם',pending:'לא שולם','amount-mismatch':'סכום לא תואם!',failed:'התשלום נכשל ⚠️'};
 function render(){
  const q=$('#q').value.trim();
  const rows=D.orders.filter(o=>F==='all'||(F==='paid'&&(o.status==='paid'||o.status==='amount-mismatch'||o.status==='manual'))||(F==='pending'&&(o.status==='pending'||o.status==='failed'))||(F==='todo'&&(o.status==='paid'||o.status==='failed')&&!o.handled)||(F==='done'&&o.handled))
@@ -286,6 +307,10 @@ $('#msf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new F
  if(r.ok){r0.innerHTML='✅ נפתח משלוח '+r.number+'. <a href="'+r.label+'" target="_blank">להדפסת המדבקה</a>'+(r.mailed?' · המדבקה נשלחה גם במייל':'');e.target.reset();}else r0.textContent='❌ '+(r.error||'שגיאה');};
 
 $('#prLbl').onclick=()=>{const ids=[...document.querySelectorAll('.lb:checked')].map(c=>c.value);if(!ids.length)return alert('סמנו קודם את ההזמנות ("למדבקות") בטבלה');window.open('/api/admin?labels='+ids.join(','),'_blank');};
+
+$('#mof').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));$('#mor').textContent='שומר…';
+ const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':'1'},body:JSON.stringify({act:'manualorder',...f})}).then(r=>r.json()).catch(()=>({ok:false,error:'אין חיבור'}));
+ if(r.ok){$('#mor').textContent='✅ נוספה הזמנה '+r.id+'. מרעננים…';setTimeout(()=>location.reload(),900);}else $('#mor').textContent='❌ '+(r.error||'שגיאה');};
 </script></body></html>`;
 }
 

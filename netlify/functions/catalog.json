@@ -13,7 +13,7 @@
  },
  "kit-magnets": {
   "name": "ערכה לסדנת ציור על בולי עץ",
-  "price": 269,
+  "price": 289,
   "min": 1,
   "workshop": false,
   "physical": true,
@@ -24,7 +24,7 @@
   "options": [
    {
     "label": "10 בולי עץ",
-    "price": 269,
+    "price": 289,
     "freeShip": false
    },
    {
